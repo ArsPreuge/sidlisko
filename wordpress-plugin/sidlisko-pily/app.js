@@ -1,5 +1,5 @@
 (function(){
-mapboxgl.accessToken = "pk.eyJ1IjoidG9taW45IiwiYSI6ImNqdWwxZ2M2NjIyN2w0OXBweWhibDN3ZHEifQ.ApzboEsfLMVTQ2px9iOgVw";
+mapboxgl.accessToken = "pk.eyJ1IjoidG9taW45IiwiYSI6ImNtdXM1cXlyaDA0NWgyd3NkeGJxa2FxbmkifQ.Mtr05xfu9-Hs9MHACeMCzg";
 
 const SUPABASE_URL = "https://admpgeethrgplvtjsfmc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XZ8zk7nHCCwavnBPFlwCWg_y44o5TTh";
