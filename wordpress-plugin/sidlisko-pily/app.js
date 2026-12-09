@@ -2138,6 +2138,10 @@ function wire(b, f, v, root){
       if(el.dataset.f && !el.dataset.v && el.dataset.f===S.route.priecelie && !S.route.vyskyt && !S.route.motiv){
         go(el.dataset.b, null, null, {noFit:true}); return;
       }
+      // opätovný klik na otvorené dielo zavrie jeho detail (priečelie ostane)
+      if(el.dataset.v && el.dataset.v===S.route.vyskyt){
+        go(el.dataset.b, el.dataset.f, null, {noFit:true}); return;
+      }
       go(el.dataset.b, el.dataset.f || null, el.dataset.v || null);
     };
   });
