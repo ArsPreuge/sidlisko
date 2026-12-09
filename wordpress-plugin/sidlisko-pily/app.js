@@ -1219,7 +1219,7 @@ function budovaTabsHtml(b, activeTab){
   const nameTab = `<span style="display:flex;align-items:center;font-family:var(--sans);font-weight:700;font-size:14px;padding:5px 4px 5px 0">${esc(b.kod||b.id)}</span>`;
   return `<div class="row" style="margin-top:0">
     ${nameTab}
-    ${btn("zakladne","Základné údaje")}
+    ${btn("zakladne","Údaje")}
     ${btn("priecelia","Priečelia")}
     ${btn("motivy","Motívy")}
     ${btn("podklady","Podklady")}
