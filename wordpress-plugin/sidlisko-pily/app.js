@@ -55,7 +55,10 @@ async function loadFromSupabase(){
   DATA.budovy = (budovyRows||[]).map(row=>({
     id: row.id, kod: row.kod, nazov: row.nazov||"", adresa: row.adresa||"",
     rok: row.rok||"", etapa: row.etapa||"", oznacenie: row.oznacenie||"", typ: row.typ||"bytový dom",
-    zateplenie: normalizeZateplenie(row.zateplenie), stav: row.stav||"", umelecId: row.umelec_id||"",
+    zateplenie: normalizeZateplenie(row.zateplenie), stav: row.stav||"",
+    // dom môže mať viac umelcov; umelecId = prvý (kvôli starším údajom a predvoľbám)
+    umelecIds: (Array.isArray(row.umelec_ids) && row.umelec_ids.length ? row.umelec_ids : (row.umelec_id ? [row.umelec_id] : [])).filter(Boolean),
+    get umelecId(){ return this.umelecIds[0] || ""; },
     popis: row.popis||"", odovzdanie: row.odovzdanie||"", pramen: row.pramen||"", poly: row.poly, podklady: row.podklady||[],
     priecelia: (prieceliaRows||[]).filter(f=>f.budova_id===row.id).map(f=>({
       id: f.id, edgeIndex: f.edge_index, smer: f.smer, dlzka: f.dlzka,
@@ -151,7 +154,7 @@ function budovaRow(b){
   // bežnom ukladaní — inak by zastaraná verzia v pamäti prehliadača mohla ticho
   // prepísať tvar, ktorý bol medzičasom spresnený/zmenený inak (napr. importom).
   return { id:b.id, kod:b.kod, nazov:b.nazov, adresa:b.adresa, rok:b.rok, etapa:b.etapa||"",
-    oznacenie:b.oznacenie, typ:b.typ, zateplenie:b.zateplenie, umelec_id:b.umelecId||null,
+    oznacenie:b.oznacenie, typ:b.typ, zateplenie:b.zateplenie, umelec_id:(b.umelecIds||[])[0]||null, umelec_ids:(b.umelecIds||[]).slice(),
     stav:b.stav, popis:b.popis, odovzdanie:b.odovzdanie||"", pramen:b.pramen||"", podklady:b.podklady,
     updated_at:new Date().toISOString() };
 }
@@ -1174,8 +1177,8 @@ function motivLabel(m){
   return `${motivKod(m)} ${nazov}` + (u ? ` – ${u.meno}` : "");
 }
 function motivyForBudova(b, alwaysIncludeId){
-  if(!b.umelecId) return DATA.motivy;
-  let list = DATA.motivy.filter(m=>m.umelecId===b.umelecId);
+  if(!b.umelecIds || !b.umelecIds.length) return DATA.motivy;
+  let list = DATA.motivy.filter(m=>b.umelecIds.includes(m.umelecId));
   if(alwaysIncludeId && !list.some(m=>m.id===alwaysIncludeId)){
     const extra = DATA.motivy.find(m=>m.id===alwaysIncludeId);
     if(extra) list = list.concat(extra);
@@ -1186,7 +1189,7 @@ function motivyByUmelec(umelecId){
   return DATA.motivy.filter(m=>m.umelecId===umelecId);
 }
 function budovyByUmelec(umelecId){
-  return DATA.budovy.filter(b=>b.umelecId===umelecId);
+  return DATA.budovy.filter(b=>(b.umelecIds||[]).includes(umelecId));
 }
 function crumb(parts){
   return `<nav class="crumb">${parts.map((p,i)=>
@@ -1454,6 +1457,14 @@ function findVyskytById(vyskytId){
 function fieldRow(label, val, path){
   return `<tr><th>${esc(label)}</th><td><input class="in" data-path="${path}" value="${esc(val)}"></td></tr>`;
 }
+// výber umelcov domu: každý priradený umelec má svoj riadok + prázdny riadok na pridanie ďalšieho
+function umelciDomuRows(b){
+  const ids = (b.umelecIds||[]).concat([""]);
+  return ids.map((id,i)=>`<tr><th>${i===0 ? "Umelec" : (id ? "" : "Ďalší umelec")}</th><td><select class="in" data-umelec-idx="${i}">
+    <option value=""${!id?" selected":""}>${id ? "— odobrať umelca —" : (i===0 ? "— bez umelca —" : "— pridať umelca —")}</option>
+    ${DATA.umelci.map(u=>`<option value="${esc(u.id)}"${id===u.id?" selected":""}>${esc(u.meno)}</option>`).join("")}
+  </select></td></tr>`).join("");
+}
 function umelecSelectRow(label, val, path){
   return `<tr><th>${esc(label)}</th><td><select class="in" data-path="${path}">
     <option value=""${!val?" selected":""}>— bez umelca —</option>
@@ -1551,9 +1562,9 @@ function renderBudova(b){
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
     <a data-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
-  const umelec = DATA.umelci.find(u=>u.id===b.umelecId);
-  const umelecView = umelec
-    ? `<a data-u="${esc(umelec.id)}" tabindex="0" class="umelec-link">${esc(umelec.meno)}</a>`
+  const umelciDomu = (b.umelecIds||[]).map(id=>DATA.umelci.find(u=>u.id===id)).filter(Boolean);
+  const umelecView = umelciDomu.length
+    ? umelciDomu.map(u=>`<a data-u="${esc(u.id)}" tabindex="0" class="umelec-link">${esc(u.meno)}</a>`).join(", ")
     : `<span class="muted">— bez umelca —</span>`;
   const viewRow = (label, html)=> `<tr><th>${esc(label)}</th><td>${html || `<span class="muted">—</span>`}</td></tr>`;
 
@@ -1570,10 +1581,10 @@ function renderBudova(b){
       ${selectRow("Etapa výstavby", etapaCislo(b.etapa) ? etapaCislo(b.etapa)+". etapa" : "", "etapa", ETAPY.map(e=>e.hodnota))}
       ${fieldRow("Typ objektu", b.typ, "typ")}
       ${selectRow("Zateplenie", b.zateplenie, "zateplenie", ZATEPLENIE_MOZNOSTI)}
-      ${umelecSelectRow("Umelec", b.umelecId, "umelecId")}
+      ${umelciDomuRows(b)}
       ${suhrnRows}
     </table>
-    ${b.umelecId ? `<p class="hint">Profil umelca: ${umelecView}</p>` : ""}
+    ${umelciDomu.length ? `<p class="hint">Profil umelca: ${umelecView}</p>` : ""}
     <h3 class="sec">Popis</h3>
     <textarea class="in" data-path="popis" placeholder="Popis domu, história, kontext…">${esc(b.popis)}</textarea>
     <h3 class="sec">Odovzdanie do užívania</h3>
@@ -2228,7 +2239,7 @@ function wireUmelec(u){
   const du = panel.querySelector("#del-u");
   if(du) du.onclick = ()=>{
     DATA.umelci = DATA.umelci.filter(x=>x.id!==u.id);
-    DATA.budovy.forEach(b=>{ if(b.umelecId===u.id){ b.umelecId=""; saveBudova(b); } });
+    DATA.budovy.forEach(b=>{ if((b.umelecIds||[]).includes(u.id)){ b.umelecIds = b.umelecIds.filter(x=>x!==u.id); saveBudova(b); } });
     DATA.motivy.forEach(m=>{ if(m.umelecId===u.id){ m.umelecId=""; saveMotiv(m); } });
     deleteUmelecRemote(u.id);
     goUmelec(null);
@@ -2293,7 +2304,7 @@ function wireUmelecDetailPanel(u){
   const du = detailPanel.querySelector("#del-umelecdetail");
   if(du) du.onclick = ()=>{
     DATA.umelci = DATA.umelci.filter(x=>x.id!==u.id);
-    DATA.budovy.forEach(b=>{ if(b.umelecId===u.id){ b.umelecId=""; saveBudova(b); } });
+    DATA.budovy.forEach(b=>{ if((b.umelecIds||[]).includes(u.id)){ b.umelecIds = b.umelecIds.filter(x=>x!==u.id); saveBudova(b); } });
     DATA.motivy.forEach(m=>{ if(m.umelecId===u.id){ m.umelecId=""; saveMotiv(m); } });
     deleteUmelecRemote(u.id);
     goUmelec(null);
@@ -2416,6 +2427,15 @@ function wire(b, f, v, root){
     el.onclick = ()=>{ S.planNastroj = (S.planNastroj===el.dataset.planNastroj) ? null : el.dataset.planNastroj; render(); };
   });
   panel.querySelectorAll(".pvert").forEach(el=>{ el.onclick = ()=> spojStrany(b, +el.dataset.vert); });
+  panel.querySelectorAll("[data-umelec-idx]").forEach(el=>{
+    el.onchange = ()=>{
+      const ids = (b.umelecIds||[]).slice();
+      ids[+el.dataset.umelecIdx] = el.value;
+      b.umelecIds = ids.filter((x,i,a)=> x && a.indexOf(x)===i);
+      saveBudova(b);
+      render();
+    };
+  });
   panel.querySelectorAll("[data-path]").forEach(el=>{
     el.oninput = ()=>{
       b[el.dataset.path] = el.value; saveBudovaDebounced(b.id, b);
