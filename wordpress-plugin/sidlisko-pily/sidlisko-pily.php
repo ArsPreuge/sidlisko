@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Sídlisko Píly – pasport budov
  * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, dáta v Supabase) cez shortcode [sidlisko_pily].
- * Version: 2.53.2
+ * Version: 2.54.0
  * Author: Ars Preuge
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SIDLISKO_PILY_VERSION', '2.53.2');
+define('SIDLISKO_PILY_VERSION', '2.54.0');
 
 /**
  * Je aktuálna stránka stránkou pasportu (obsahuje shortcode [sidlisko_pily])?

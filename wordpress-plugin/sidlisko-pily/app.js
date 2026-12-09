@@ -54,12 +54,18 @@ async function loadFromSupabase(){
 
 // Staršie a prázdne hodnoty sa zobrazia v novom tvare,
 // kým ich neprevedie migrácia 008 v databáze.
+const ZATEPLENIE_PREVOD = {
+  "": "nezateplené",
+  "nezateplené – neuvažuje sa": "nezateplené",
+  "príprava zateplenia": "nezateplené: 1 úvaha",
+  "v procese: 1 úvaha": "nezateplené: 1 úvaha",
+  "v procese: 2 rozhodnuté": "v procese: 3 schválenie obnovy a úveru",
+  "v procese: 3 projekt": "nezateplené: 2 projekt"
+};
 function normalizeZateplenie(v){
+  // Dom bez vyplneného stavu je nezateplený.
   v = (v || "").trim();
-  // Dom bez vyplneného stavu je nezateplený a o zateplení sa neuvažuje.
-  if(v === "" || v === "nezateplené") return "nezateplené – neuvažuje sa";
-  if(v === "príprava zateplenia") return "v procese: 1 úvaha";
-  return v;
+  return Object.prototype.hasOwnProperty.call(ZATEPLENIE_PREVOD, v) ? ZATEPLENIE_PREVOD[v] : v;
 }
 function budovaRow(b){
   // poly (tvar budovy) sa v appke nikdy needituje, preto sa zámerne neposiela pri
@@ -495,7 +501,7 @@ function renderZateplenieLegend(){
       skupina = z.skupina;
       html += `<div class="g">${esc(skupina)}</div><ul>`;
     }
-    const text = z.hodnota.replace(/^v procese: /, "").replace(/^nezateplené – /, "");
+    const text = z.hodnota.replace(/^(v procese|nezateplené): /, "");
     html += item(z.farba, text, pocet(z.hodnota));
   });
   html += `</ul>`;
@@ -1095,14 +1101,14 @@ function umelecSelectRow(label, val, path){
 // Stav zateplenia domu: hodnota v databáze + farba domu na mape a v legende.
 // Domy „v procese“ majú odtiene od žltej po tmavočervenú podľa štádia.
 const ZATEPLENIE_STAVY = [
-  {hodnota:"zateplené",                          farba:"#14161a", skupina:"Zateplené"},
-  {hodnota:"čiastočne zateplené",                farba:"#8e5bb5", skupina:"Zateplené"},
-  {hodnota:"nezateplené – neuvažuje sa",         farba:"#3f9a5a", skupina:"Nezateplené"},
-  {hodnota:"v procese: 1 úvaha",                 farba:"#f2c230", skupina:"V procese zateplenia"},
-  {hodnota:"v procese: 2 rozhodnuté",            farba:"#f7a94b", skupina:"V procese zateplenia"},
-  {hodnota:"v procese: 3 projekt",               farba:"#e9781f", skupina:"V procese zateplenia"},
-  {hodnota:"v procese: 4 povoľovanie a úver",    farba:"#d0342c", skupina:"V procese zateplenia"},
-  {hodnota:"v procese: 5 realizácia",            farba:"#7f1d1d", skupina:"V procese zateplenia"}
+  {hodnota:"zateplené",                               farba:"#14161a", skupina:"Zateplené"},
+  {hodnota:"čiastočne zateplené",                     farba:"#8e5bb5", skupina:"Zateplené"},
+  {hodnota:"nezateplené",                             farba:"#3f9a5a", skupina:"Nezateplené"},
+  {hodnota:"nezateplené: 1 úvaha",                    farba:"#f2c230", skupina:"Nezateplené"},
+  {hodnota:"nezateplené: 2 projekt",                  farba:"#f7a94b", skupina:"Nezateplené"},
+  {hodnota:"v procese: 3 schválenie obnovy a úveru",  farba:"#e9781f", skupina:"V procese zateplenia"},
+  {hodnota:"v procese: 4 povoľovanie a úver",         farba:"#d0342c", skupina:"V procese zateplenia"},
+  {hodnota:"v procese: 5 realizácia",                 farba:"#7f1d1d", skupina:"V procese zateplenia"}
 ];
 const ZATEPLENIE_NEZNAME_FARBA = "#9a9fa6";
 const ZATEPLENIE_MOZNOSTI = ZATEPLENIE_STAVY.map(z=>z.hodnota);
