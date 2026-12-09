@@ -1415,19 +1415,20 @@ function renderBudova(b){
     else standaloneB.push({f, v});
   }));
   const groupedBKeys = Object.keys(groupedB);
+  const pocetDiel = n => n===1 ? "1 dielo" : (n>=2 && n<=4 ? n+" diela" : n+" diel");
   const motivyTab = `
-    <h3 class="sec">Motívy na budove <span class="kod">${groupedBKeys.length + standaloneB.length}</span></h3>
+    <h3 class="sec">Motívy na budove <span class="kod">${groupedBKeys.length}</span></h3>
     ${(groupedBKeys.length || standaloneB.length) ? `<ul class="list">${groupedBKeys.map(mid=>{
         const m = DATA.motivy.find(x=>x.id===mid);
         return `<li><button class="fitem" data-mid="${esc(mid)}">
           <span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m?m.farba:'#8d939a')}"></span>${esc(m ? motivLabel(m) : "neznámy motív")}</span>
-          <span class="fdir">${groupedB[mid]}×</span>
+          <span class="fdir">${pocetDiel(groupedB[mid])} na dome</span>
         </button></li>`;
-      }).join("")}${standaloneB.map(({f,v})=>`
-      <li><button class="fitem" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
-        <span class="fname">${esc(vyskytTitle(v))}</span>
-        <span class="fdir">${esc(dieloKod(b,f,v))} · bez motívu</span>
-      </button></li>`).join("")}</ul>`
+      }).join("")}${standaloneB.length ? `
+      <li><button class="fitem" data-btab="priecelia" title="Diela bez motívu nájdeš na fotkách priečelí">
+        <span class="fname" style="color:var(--ink-2)">Bez priradeného motívu</span>
+        <span class="fdir">${pocetDiel(standaloneB.length)}</span>
+      </button></li>` : ""}</ul>`
       : `<div class="empty">Na tejto budove zatiaľ nie je označený žiadny motív. Označ diela na fotke priečelia v záložke Priečelia.</div>`}
   <p class="hint">Klikni na motív pre jeho detail a nahranie fotografie.</p>`;
 
