@@ -1792,15 +1792,6 @@ function wireNovyMotiv(b, f, v){
 }
 // číslo bodky diela na priečelí (= posledné číslo v kóde 001.2.7)
 function cisloBodky(f, v){ return String(v.cislo || f.vyskyty.indexOf(v)+1); }
-function cisloDielaHtml(f, v){
-  if(!MOZE_UPRAVOVAT) return "";
-  return `<h3 class="sec">Číslo bodky</h3>
-    <div class="row" style="margin-top:0;align-items:center">
-      <input class="in" id="sp-cislo-diela" type="number" min="1" step="1" style="width:90px" value="${esc(cisloBodky(f,v))}">
-      <span class="hint" id="sp-cislo-diela-msg" style="margin:0"></span>
-    </div>
-    <p class="hint" style="margin-top:4px">Mení aj kód diela. Ak už dielo niekde citujete, číslo radšej nemeňte.</p>`;
-}
 function wireCisloDiela(b, f, v){
   const inp = detailPanel.querySelector("#sp-cislo-diela");
   if(!inp) return;
@@ -1818,9 +1809,11 @@ function wireCisloDiela(b, f, v){
 function renderAssignMotivPanel(b, f, v){
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow" style="color:var(--survey)">Bez motívu</p>
-    <h2 class="title" style="font-size:22px"><span class="kod" style="margin-right:8px">${esc(cisloBodky(f,v))}</span>${esc(v.nazov || "bez názvu")}</h2>
+    <h2 class="title${MOZE_UPRAVOVAT?" title-row":""}" style="font-size:22px">${MOZE_UPRAVOVAT
+      ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(f,v))}" title="Číslo bodky na fotke priečelia">`
+      : `<span class="kod" style="margin-right:8px">${esc(cisloBodky(f,v))}</span>`}${esc(v.nazov || "bez názvu")}</h2>
+    ${MOZE_UPRAVOVAT ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}
     <div class="empty">Toto dielo zatiaľ nemá priradený motív z katalógu.</div>
-    ${cisloDielaHtml(f, v)}
     ${MOZE_UPRAVOVAT && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
       <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
@@ -1894,10 +1887,17 @@ function renderMotivDetailPanel(m, ctx){
 
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>
-    <h2 class="title" style="font-size:22px">${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}</h2>
+    ${editing
+      ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : ""}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
+         ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
+      : `<h2 class="title" style="font-size:22px">${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}</h2>`}
     ${m.fotoUrl
-      ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>`
-      : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
+      ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>
+         ${editing ? `<div class="row" style="margin-top:6px"><button class="btn ghost" id="sp-btn-upload-motivdetail-foto">Nahrať inú fotku</button></div>` : ""}`
+      : editing
+        ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
+        : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
+    ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
       <a data-motivdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
@@ -1906,17 +1906,11 @@ function renderMotivDetailPanel(m, ctx){
     <h3 class="sec">Toto dielo na priečelí ${esc(facadeLabel(ctx.b, ctx.f))}</h3>
     <select class="in" id="sp-vyskyt-reassign-motiv">
       ${motivyForBudova(ctx.b, m.id).map(mo=>`<option value="${esc(mo.id)}"${mo.id===m.id?" selected":""}>${esc(motivLabel(mo))}</option>`).join("")}
+      <option value="__novy__">+ Pridať nový motív</option>
     </select>
     <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne dielo k inému motívu v katalógu.</p>
-    ${cisloDielaHtml(ctx.f, ctx.v)}
+    <div id="sp-novy-motiv-box" hidden>${novyMotivFormHtml(ctx.b)}</div>
     ` : ""}
-    <input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>
-    <div class="row">
-      <button class="btn ghost" id="sp-btn-upload-motivdetail-foto">${m.fotoUrl?"Nahrať inú fotku":"Nahrať fotku motívu"}</button>
-    </div>
-    <h3 class="sec">Názov</h3>
-    <input class="in" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu">
-    <h3 class="sec">Farba</h3>
     <h3 class="sec">Umelec</h3>
     <select class="in" id="sp-motivdetail-umelec">
       <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
@@ -1938,11 +1932,16 @@ function renderMotivDetailPanel(m, ctx){
       : `<div class="empty">Tento motív zatiaľ nemá zaznamenané žiadne dielo.</div>`}`}
   </div>`;
   wireMotivDetailPanel(m, ctx);
-  if(ctx) wireCisloDiela(ctx.b, ctx.f, ctx.v);
+  if(ctx){ wireCisloDiela(ctx.b, ctx.f, ctx.v); wireNovyMotiv(ctx.b, ctx.f, ctx.v); }
 }
 function wireMotivDetailPanel(m, ctx){
   const reassignSel = detailPanel.querySelector("#sp-vyskyt-reassign-motiv");
   if(reassignSel) reassignSel.onchange = ()=>{
+    if(reassignSel.value === "__novy__"){
+      const box = detailPanel.querySelector("#sp-novy-motiv-box");
+      if(box){ box.hidden = false; const i = box.querySelector("#sp-nm-nazov"); if(i) i.focus(); }
+      return;
+    }
     ctx.v.motivId = reassignSel.value;
     saveVyskyt(ctx.v, ctx.f.id);
     go(ctx.b.id, ctx.f.id, ctx.v.id);

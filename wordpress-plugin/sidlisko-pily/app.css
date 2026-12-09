@@ -267,3 +267,11 @@
 .sidlisko-pily-app .pvert{fill:#fff;stroke:var(--ink);stroke-width:1.5;cursor:pointer}
 .sidlisko-pily-app .pvert:hover{fill:var(--survey);stroke:var(--survey)}
 .sidlisko-pily-app .plan-rozdelit,.sidlisko-pily-app .plan-spojit{flex-direction:column}
+/* úprava karty diela: číslo bodky a názov priamo v nadpise */
+.sidlisko-pily-app h2.title-row{display:flex;align-items:center;gap:8px}
+.sidlisko-pily-app .cislo-edit{width:52px;font-size:14px;padding:3px 4px;border-color:var(--line)}
+.sidlisko-pily-app .title-edit{flex:1;min-width:0;font:inherit;text-transform:inherit;letter-spacing:inherit;color:var(--ink);
+  background:transparent;border:1px solid var(--line);border-radius:0;padding:2px 6px}
+.sidlisko-pily-app .title-edit:focus{border-color:var(--survey);background:var(--white);outline:none}
+.sidlisko-pily-app .upload-plocha{display:block;width:100%;cursor:pointer;font:inherit;color:var(--ink-2)}
+.sidlisko-pily-app .upload-plocha:hover{color:var(--survey);border-color:var(--survey)}
