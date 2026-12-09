@@ -1167,10 +1167,10 @@ function renderMotivyList(){
 
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Katalóg</p>
-    <h2 class="title">Motívy sgrafít <span class="kod">${totalVyskytov} výskytov</span></h2>
+    <h2 class="title">Motívy sgrafít <span class="kod">${totalVyskytov} diel</span></h2>
     ${editToggle}
     ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${S.editMode ? " Pridaj prvý nižšie." : " Pridáš ich po zapnutí prepínača Editovať vpravo hore na mape."}</div>`}
-    ${bezMotivu ? `<p class="hint">${bezMotivu}× výskyt zatiaľ bez priradeného motívu. <a data-go="list:diela" tabindex="0">Zobraziť v zozname Diela</a>.</p>` : ""}
+    ${bezMotivu ? `<p class="hint">${bezMotivu}× dielo zatiaľ bez priradeného motívu. <a data-go="list:diela" tabindex="0">Zobraziť v zozname Diela</a>.</p>` : ""}
     ${S.editMode ? `
     <h3 class="sec">Pridať motív</h3>
     <div class="row">
@@ -1248,7 +1248,7 @@ function renderDielaList(){
     <p class="eyebrow">Databáza</p>
     <h2 class="title">Diela <span class="kod">${rows.length}</span></h2>
     ${bezMotivuCount ? `<p class="hint" style="color:var(--survey)">${bezMotivuCount}× bez priradeného motívu — sú na začiatku zoznamu nižšie.</p>` : ""}
-    ${rows.length ? `<ul class="list">${rows.map(itemHtml).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne výskyty.</div>`}
+    ${rows.length ? `<ul class="list">${rows.map(itemHtml).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne diela.</div>`}
   </div>`;
   wire();
   wireDielaList();
@@ -1408,7 +1408,7 @@ function renderBudova(b){
         <span class="fname">${esc(vyskytTitle(v))}</span>
         <span class="fdir">${esc(dieloKod(b,f,v))} · bez motívu</span>
       </button></li>`).join("")}</ul>`
-      : `<div class="empty">Na tejto budove zatiaľ nie je označený žiadny motív. Označ výskyty na fotke priečelia v záložke Priečelia.</div>`}
+      : `<div class="empty">Na tejto budove zatiaľ nie je označený žiadny motív. Označ diela na fotke priečelia v záložke Priečelia.</div>`}
   <p class="hint">Klikni na motív pre jeho detail a nahranie fotografie.</p>`;
 
   const podkladyTab = `
@@ -1437,7 +1437,7 @@ function wirePrieceliaListHover(){
 }
 function photoBlock(f, activeVyskytId, addingMode){
   if(!f.fotoUrl){
-    return `<div class="empty">Zatiaľ žiadna fotografia priečelia. Nahraj ju nižšie a označíš na nej jednotlivé výskyty sgrafít.</div>`;
+    return `<div class="empty">Zatiaľ žiadna fotografia priečelia. Nahraj ju nižšie a označíš na nej jednotlivé diela.</div>`;
   }
   const dots = f.vyskyty.map((v,i)=>{
     const m = DATA.motivy.find(x=>x.id===v.motivId);
@@ -1475,13 +1475,13 @@ function renderPriecelie(b, f, activeVid, root){
         <span class="fname">${esc(vyskytTitle(v))}</span>
         <span class="fdir">${esc(dieloKod(b,f,v))} · bez motívu</span>
       </button></li>`).join("")}</ul>`
-    : `<div class="empty">Na tomto priečelí zatiaľ nie je označený žiadny výskyt.</div>`;
+    : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;
 
   const smerNazov = SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer] + " priečelie" : "priečelie";
   panel.innerHTML = `<div class="pad">
     ${vStlpci ? `<p class="eyebrow">Priečelie ${esc(facadeLabel(b,f))} · dom ${esc(b.kod||b.id)}</p>
       <h2 class="title" style="font-size:22px">${esc(f.nazov || smerNazov)}</h2>` : budovaTabsHtml(b, "priecelia")}
-    ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a motívy zostali zachované — klikni na Editovať a použi "Presunúť na inú stranu domu".</div>` : ""}
+    ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a diela zostali zachované — klikni na Editovať a použi "Presunúť na inú stranu domu".</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
       <a data-priecelie-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
@@ -1518,10 +1518,10 @@ function renderPriecelie(b, f, activeVid, root){
     ${f.unresolved ? `<div class="row" style="margin-top:12px">
       <button class="btn ghost" id="sp-btn-reassign" aria-pressed="${reassigning}">${reassigning?"Zrušiť presun":"Presunúť na inú stranu domu"}</button>
     </div>` : ""}
-    ${reassigning ? miniPlan(b, f.id, "Klikni na stranu domu, kam chceš toto priečelie (aj s jeho motívmi) presunúť.") : ""}
+    ${reassigning ? miniPlan(b, f.id, "Klikni na stranu domu, kam chceš toto priečelie (aj s jeho dielami) presunúť.") : ""}
     ` : ""}
 
-    <h3 class="sec">Motívy na tomto priečelí</h3>
+    <h3 class="sec">Diela na tomto priečelí</h3>
     ${summary}
   </div>`;
   wire(b,f,null,panel);
@@ -1668,7 +1668,7 @@ function renderAssignMotivPanel(b, f, v){
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow" style="color:var(--survey)">Bez motívu</p>
     <h2 class="title" style="font-size:22px">${esc(v.nazov || "bez názvu")}</h2>
-    <div class="empty">Tento výskyt zatiaľ nemá priradený motív z katalógu.</div>
+    <div class="empty">Toto dielo zatiaľ nemá priradený motív z katalógu.</div>
     ${S.editMode && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
       <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
@@ -1676,7 +1676,7 @@ function renderAssignMotivPanel(b, f, v){
         </select>
         <p class="hint">Po priradení motívu sa otvorí jeho karta s fotkou a údajmi.</p>` : ""}
     ${novyMotivFormHtml(b)}
-    <div class="row" style="margin-top:26px"><button class="btn warn" id="del-v">Zrušiť tento výskyt</button></div>
+    <div class="row" style="margin-top:26px"><button class="btn warn" id="del-v">Zmazať toto dielo</button></div>
   </div>`;
   wireAssignMotivPanel(b, f, v);
   wireNovyMotiv(b, f, v);
@@ -1754,7 +1754,7 @@ function renderMotivDetailPanel(m, ctx){
     <select class="in" id="sp-vyskyt-reassign-motiv">
       ${motivyForBudova(ctx.b, m.id).map(mo=>`<option value="${esc(mo.id)}"${mo.id===m.id?" selected":""}>${esc(motivLabel(mo))}</option>`).join("")}
     </select>
-    <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne sgrafito k inému motívu v katalógu.</p>
+    <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne dielo k inému motívu v katalógu.</p>
     ` : ""}
     <input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>
     <div class="row">
@@ -1773,7 +1773,7 @@ function renderMotivDetailPanel(m, ctx){
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>
     ` : ""}
 
-    <h3 class="sec">Výskyty <span class="kod">${st.diel}</span></h3>
+    <h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
     <p class="hint" style="margin-top:0">${st.budov} domov · ${st.priecelia} priečelí</p>
     ${vyskyty.length ? `<ul class="list">${vyskyty.map(({b,f,v})=>{
         return `<li><button class="fitem" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">
@@ -1781,7 +1781,7 @@ function renderMotivDetailPanel(m, ctx){
           <span class="fdir">${esc(b.kod||b.id)} / ${esc(facadeLabel(b,f))}</span>
         </button></li>`;
       }).join("")}</ul>`
-      : `<div class="empty">Tento motív zatiaľ nemá zaznamenaný žiadny výskyt.</div>`}
+      : `<div class="empty">Tento motív zatiaľ nemá zaznamenané žiadne dielo.</div>`}
   </div>`;
   wireMotivDetailPanel(m, ctx);
 }
@@ -1855,14 +1855,14 @@ function renderMotiv(m){
     <h3 class="sec">Popis</h3>
     <textarea class="in" id="sp-motiv-popis" placeholder="Technika, rozmer, farebnosť…">${esc(m.popis)}</textarea>
 
-    <h3 class="sec">Výskyty na sídlisku <span class="kod">${vyskyty.length}</span></h3>
+    <h3 class="sec">Diela na sídlisku <span class="kod">${vyskyty.length}</span></h3>
     ${vyskyty.length ? `<ul class="list">${vyskyty.map(({b,f,v})=>{
         return `<li><button class="fitem" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">
           <span class="fname">${esc(dieloKodPlny(b,f,v))}</span>
           <span class="fdir">${esc(b.kod||b.id)} / ${esc(facadeLabel(b,f))}</span>
         </button></li>`;
       }).join("")}</ul>`
-      : `<div class="empty">Tento motív zatiaľ nemá zaznamenaný žiadny výskyt. Označ ho na fotke priečelia.</div>`}
+      : `<div class="empty">Tento motív zatiaľ nemá zaznamenané žiadne dielo. Označ ho na fotke priečelia.</div>`}
 
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-motiv">Zmazať motív</button></div>
   </div>`;
