@@ -1538,6 +1538,9 @@ function renderBudova(b){
     : `<span class="muted">— bez umelca —</span>`;
   const viewRow = (label, html)=> `<tr><th>${esc(label)}</th><td>${html || `<span class="muted">—</span>`}</td></tr>`;
 
+  // zhrnutie: počty sa rátajú samy z označených diel na priečeliach
+  const bsU = budovaStats(b);
+  const suhrnRows = viewRow("Motívy", String(bsU.motivov)) + viewRow("Diela", String(bsU.diel));
   const zakladneTab = editing ? `
     ${editToggle}
     <table class="meta">
@@ -1549,6 +1552,7 @@ function renderBudova(b){
       ${fieldRow("Typ objektu", b.typ, "typ")}
       ${selectRow("Zateplenie", b.zateplenie, "zateplenie", ZATEPLENIE_MOZNOSTI)}
       ${umelecSelectRow("Umelec", b.umelecId, "umelecId")}
+      ${suhrnRows}
     </table>
     ${b.umelecId ? `<p class="hint">Profil umelca: ${umelecView}</p>` : ""}
     <h3 class="sec">Popis</h3>
@@ -1562,6 +1566,7 @@ function renderBudova(b){
       ${viewRow("Typ objektu", esc(b.typ))}
       ${viewRow("Zateplenie", b.zateplenie ? `<span class="zat-sw" style="background:${zateplenieFarba(b.zateplenie)}"></span>${esc(b.zateplenie)}` : "")}
       ${viewRow("Umelec", umelecView)}
+      ${suhrnRows}
     </table>
     ${b.popis ? `<h3 class="sec">Popis</h3><p class="lead" style="font-size:14px">${esc(b.popis)}</p>` : ""}`;
 
