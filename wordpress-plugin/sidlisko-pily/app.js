@@ -1429,8 +1429,9 @@ function vzdialenostOdObrysu(ll, poly){
 }
 // rovnaký tvar = každý roh jedného obrysu leží do 1 m od hrany druhého a naopak
 // (mapa ukladá súradnice zaokrúhlené, prípadne vynechá rohy ležiace na priamke)
-function rovnakyTvar(a, b){
-  return a.every(p=> vzdialenostOdObrysu(p, b) <= 1.0) && b.every(p=> vzdialenostOdObrysu(p, a) <= 1.0);
+function rovnakyTvar(a, b, tol){
+  tol = tol || 1.0;
+  return a.every(p=> vzdialenostOdObrysu(p, b) <= tol) && b.every(p=> vzdialenostOdObrysu(p, a) <= tol);
 }
 // miera prekrytia dvoch obrysov 0–1: podiel rohov, ktoré ležia v druhom obryse alebo pri jeho hrane
 // (stred tvaru L alebo U môže ležať mimo domu, preto nie podľa stredu)
@@ -1481,7 +1482,8 @@ function pripravObrysy(nove, zdroj){
     const d = prir[idx];
     if(!d){ nove_domy.push(n); return; }
     const b = d.b, podla = d.kodom ? "označenia" : "polohy";
-    if(rovnakyTvar(b.poly, n.poly)){ rovnake.push(b); return; }
+    // presný súbor: aj malá úprava (od 10 cm) je zmena; z mapy (zjednodušené) až od 1 m
+    if(rovnakyTvar(b.poly, n.poly, zdroj === "mapa" ? 1.0 : 0.1)){ rovnake.push(b); return; }
     // premapovanie priečelí na nový obrys
     const priradenie = [];
     const obsadene = {};
