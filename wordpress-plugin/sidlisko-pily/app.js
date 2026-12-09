@@ -1534,7 +1534,7 @@ function renderBudova(b){
   </div>`;
   const umelec = DATA.umelci.find(u=>u.id===b.umelecId);
   const umelecView = umelec
-    ? `<a data-u="${esc(umelec.id)}" tabindex="0" style="cursor:pointer;color:var(--survey);text-decoration:none">${esc(umelec.meno)}</a>`
+    ? `<a data-u="${esc(umelec.id)}" tabindex="0" class="umelec-link">${esc(umelec.meno)}</a>`
     : `<span class="muted">— bez umelca —</span>`;
   const viewRow = (label, html)=> `<tr><th>${esc(label)}</th><td>${html || `<span class="muted">—</span>`}</td></tr>`;
 
@@ -1562,9 +1562,9 @@ function renderBudova(b){
       ${viewRow("Pôvodné označenie", esc(b.oznacenie))}
       ${viewRow("Adresa", esc(b.adresa))}
       ${viewRow("Rok výstavby", esc(b.rok))}
-      ${viewRow("Etapa výstavby", b.etapa ? (etapaCislo(b.etapa) ? `<span class="zat-sw" style="background:${etapaFarba(b.etapa)}"></span>` : "")+esc(b.etapa) : "")}
+      ${viewRow("Etapa výstavby", esc(b.etapa))}
       ${viewRow("Typ objektu", esc(b.typ))}
-      ${viewRow("Zateplenie", b.zateplenie ? `<span class="zat-sw" style="background:${zateplenieFarba(b.zateplenie)}"></span>${esc(b.zateplenie)}` : "")}
+      ${viewRow("Zateplenie", esc(b.zateplenie))}
       ${viewRow("Umelec", umelecView)}
       ${suhrnRows}
     </table>
