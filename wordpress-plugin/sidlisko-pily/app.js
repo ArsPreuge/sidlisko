@@ -629,7 +629,7 @@ function renderZateplenieLegend(){
     if(neznamych) zat += `<ul>${item(ZATEPLENIE_NEZNAME_FARBA, "nezistené", neznamych)}</ul>`;
     zat += `</div>`;
   }
-  let et = `<label class="zat-toggle"><input type="checkbox" data-etapy-toggle${ETAPY_ZOBRAZIT?" checked":""}><span class="track"></span>Etapy</label>`;
+  let et = `<label class="zat-toggle"><input type="checkbox" data-etapy-toggle${ETAPY_ZOBRAZIT?" checked":""}><span class="track"></span>Etapy výstavby</label>`;
   if(ETAPY_ZOBRAZIT){
     const bezEtapy = DATA.budovy.filter(b=>!etapaCislo(b.etapa)).length;
     et += `<div class="items"><ul>${ETAPY.map(x=>item(x.farba, x.hodnota, DATA.budovy.filter(b=>etapaCislo(b.etapa)===x.cislo).length)).join("")}</ul>`;
