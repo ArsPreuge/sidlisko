@@ -898,6 +898,7 @@ window.addEventListener("keydown", e=>{
 }, true);
 function addDetailCloseButton(){
   if(!appRoot.classList.contains("has-detail")) return;
+  if(appRoot.classList.contains("has-mid")) return; // karta diela sa zatvára opätovným klikom na dielo
   const btn = document.createElement("button");
   btn.className = "detail-close"; btn.type = "button";
   btn.title = "Zavrieť"; btn.setAttribute("aria-label", "Zavrieť");
@@ -1097,7 +1098,7 @@ function render(){
     else renderPrehlad();
   }
   if(!appRoot.classList.contains("has-mid")) midPanel.innerHTML = "";
-  else {
+  else if(false){ // stĺpec priečelia sa zatvára opätovným klikom na priečelie (krížik Tomáš nechce)
     const btn = document.createElement("button");
     btn.className = "detail-close"; btn.type = "button";
     btn.title = "Zavrieť priečelie"; btn.setAttribute("aria-label", "Zavrieť priečelie");
@@ -1655,7 +1656,7 @@ function renderPriecelie(b, f, activeVid, root){
       ` : budovaTabsHtml(b, "priecelia")}
     ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a diela zostali zachované — oprav ho cez ceruzku pri priečelí.</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
-    <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
+    <div class="row${vStlpci?" edit-top":""}" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
       <a data-priecelie-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
     ${editing ? `
@@ -1957,7 +1958,7 @@ function renderMotivDetailPanel(m, ctx){
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
     ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
-    <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
+    <div class="row${ctx?" edit-top":""}" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
       <a data-motivdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
     ${editing ? `
