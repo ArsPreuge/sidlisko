@@ -33,7 +33,7 @@ async function loadFromSupabase(){
   DATA.budovy = (budovyRows||[]).map(row=>({
     id: row.id, kod: row.kod, nazov: row.nazov||"", adresa: row.adresa||"",
     rok: row.rok||"", oznacenie: row.oznacenie||"", typ: row.typ||"bytový dom",
-    zateplenie: row.zateplenie||"", stav: row.stav||"", umelecId: row.umelec_id||"",
+    zateplenie: normalizeZateplenie(row.zateplenie), stav: row.stav||"", umelecId: row.umelec_id||"",
     popis: row.popis||"", poly: row.poly, podklady: row.podklady||[],
     priecelia: (prieceliaRows||[]).filter(f=>f.budova_id===row.id).map(f=>({
       id: f.id, edgeIndex: f.edge_index, smer: f.smer, dlzka: f.dlzka,
@@ -52,6 +52,14 @@ async function loadFromSupabase(){
   }));
 }
 
+// Staršie hodnoty (pred rozdelením na štádiá) sa zobrazia v novom tvare,
+// kým ich neprevedie migrácia 008 v databáze.
+function normalizeZateplenie(v){
+  v = v || "";
+  if(v === "nezateplené") return "nezateplené – neuvažuje sa";
+  if(v === "príprava zateplenia") return "v procese: 1 úvaha";
+  return v;
+}
 function budovaRow(b){
   // poly (tvar budovy) sa v appke nikdy needituje, preto sa zámerne neposiela pri
   // bežnom ukladaní — inak by zastaraná verzia v pamäti prehliadača mohla ticho
@@ -308,7 +316,7 @@ function buildingsFC(){
     type:"FeatureCollection",
     features: DATA.budovy.map(b=>({
       type:"Feature",
-      properties:{ id:b.id, kod:b.kod },
+      properties:{ id:b.id, kod:b.kod, farba: zateplenieFarba(b.zateplenie) },
       geometry:{ type:"Polygon", coordinates:[[...b.poly, b.poly[0]]] }
     }))
   };
@@ -377,12 +385,16 @@ async function boot(){
   map.addSource("facades", {type:"geojson", data:facadesFC()});
 
   map.addLayer({id:"buildings-fill", type:"fill", source:"buildings",
-    paint:{"fill-color":"#14161a", "fill-opacity":0.55}});
+    paint:{"fill-color":["get","farba"], "fill-opacity":0.75}});
   map.addLayer({id:"buildings-line", type:"line", source:"buildings",
-    paint:{"line-color":"#14161a", "line-width":1.3}});
+    paint:{"line-color":"#14161a", "line-width":1}});
   map.addLayer({id:"buildings-active-fill", type:"fill", source:"buildings",
     filter:["==",["get","id"], "__none__"],
-    paint:{"fill-color":"#14161a", "fill-opacity":0.75}});
+    paint:{"fill-color":["get","farba"], "fill-opacity":1}});
+  map.addLayer({id:"buildings-active-line", type:"line", source:"buildings",
+    filter:["==",["get","id"], "__none__"],
+    paint:{"line-color":"#14161a", "line-width":3}});
+  renderZateplenieLegend();
 
   map.addLayer({id:"facades-hit", type:"line", source:"facades",
     paint:{"line-width":18, "line-opacity":0}});
@@ -455,8 +467,44 @@ async function boot(){
 boot();
 wireTabs();
 
+function refreshBuildingColors(){
+  if(map && map.getSource("buildings")) map.getSource("buildings").setData(buildingsFC());
+  renderZateplenieLegend();
+}
+// Legenda farieb domov podľa stavu zateplenia (v ľavom hornom rohu mapy).
+function renderZateplenieLegend(){
+  const viewport = document.getElementById("sp-viewport");
+  if(!viewport) return;
+  let el = document.getElementById("sp-legend");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "sp-legend";
+    el.className = "map-legend";
+    viewport.appendChild(el);
+  }
+  const pocet = h => DATA.budovy.filter(b=>b.zateplenie===h).length;
+  const neznamych = DATA.budovy.filter(b=>!ZATEPLENIE_MOZNOSTI.includes(b.zateplenie)).length;
+  const item = (farba, text, n) => `<li><span class="sw" style="background:${farba}"></span>${esc(text)} <span class="n">${n}</span></li>`;
+  const otvorena = el.dataset.init ? el.querySelector("details")?.open : window.innerWidth > 900;
+  el.dataset.init = "1";
+  let html = `<details${otvorena?" open":""}><summary>Zateplenie</summary>`, skupina = null;
+  ZATEPLENIE_STAVY.forEach(z=>{
+    if(z.skupina !== skupina){
+      if(skupina !== null) html += `</ul>`;
+      skupina = z.skupina;
+      html += `<div class="g">${esc(skupina)}</div><ul>`;
+    }
+    const text = z.hodnota.replace(/^v procese: /, "").replace(/^nezateplené – /, "");
+    html += item(z.farba, text, pocet(z.hodnota));
+  });
+  html += `</ul>`;
+  if(neznamych) html += `<ul>${item(ZATEPLENIE_NEZNAME_FARBA, "nezistené", neznamych)}</ul>`;
+  html += `</details>`;
+  el.innerHTML = html;
+}
 function refreshMapSelection(){
   map.setFilter("buildings-active-fill", ["==",["get","id"], S.route.budova||"__none__"]);
+  map.setFilter("buildings-active-line", ["==",["get","id"], S.route.budova||"__none__"]);
   map.getSource("facades") && map.getSource("facades").setData(facadesFC());
 }
 /* =========================================================================
@@ -1043,7 +1091,24 @@ function umelecSelectRow(label, val, path){
     ${DATA.umelci.map(u=>`<option value="${esc(u.id)}"${val===u.id?" selected":""}>${esc(u.meno)}</option>`).join("")}
   </select></td></tr>`;
 }
-const ZATEPLENIE_MOZNOSTI = ["nezateplené", "zateplené", "čiastočne zateplené", "príprava zateplenia"];
+// Stav zateplenia domu: hodnota v databáze + farba domu na mape a v legende.
+// Domy „v procese“ majú odtiene od žltej po tmavočervenú podľa štádia.
+const ZATEPLENIE_STAVY = [
+  {hodnota:"zateplené",                          farba:"#9a9fa6", skupina:"Zateplené"},
+  {hodnota:"čiastočne zateplené",                farba:"#8e5bb5", skupina:"Zateplené"},
+  {hodnota:"nezateplené – neuvažuje sa",         farba:"#3f9a5a", skupina:"Nezateplené"},
+  {hodnota:"v procese: 1 úvaha",                 farba:"#f2c230", skupina:"V procese zateplenia"},
+  {hodnota:"v procese: 2 rozhodnuté",            farba:"#f7a94b", skupina:"V procese zateplenia"},
+  {hodnota:"v procese: 3 projekt",               farba:"#e9781f", skupina:"V procese zateplenia"},
+  {hodnota:"v procese: 4 povoľovanie a úver",    farba:"#d0342c", skupina:"V procese zateplenia"},
+  {hodnota:"v procese: 5 realizácia",            farba:"#7f1d1d", skupina:"V procese zateplenia"}
+];
+const ZATEPLENIE_NEZNAME_FARBA = "#14161a";
+const ZATEPLENIE_MOZNOSTI = ZATEPLENIE_STAVY.map(z=>z.hodnota);
+function zateplenieFarba(hodnota){
+  const z = ZATEPLENIE_STAVY.find(z=>z.hodnota===hodnota);
+  return z ? z.farba : ZATEPLENIE_NEZNAME_FARBA;
+}
 function selectRow(label, val, path, options){
   return `<tr><th>${esc(label)}</th><td><select class="in" data-path="${path}">
     <option value=""${!val?" selected":""}>— nevybrané —</option>
@@ -1120,7 +1185,7 @@ function renderBudova(b){
       ${viewRow("Adresa", esc(b.adresa))}
       ${viewRow("Rok výstavby", esc(b.rok))}
       ${viewRow("Typ objektu", esc(b.typ))}
-      ${viewRow("Zateplenie", esc(b.zateplenie))}
+      ${viewRow("Zateplenie", b.zateplenie ? `<span class="zat-sw" style="background:${zateplenieFarba(b.zateplenie)}"></span>${esc(b.zateplenie)}` : "")}
       ${viewRow("Umelec", umelecView)}
     </table>
     ${b.popis ? `<h3 class="sec">Popis</h3><p class="lead" style="font-size:14px">${esc(b.popis)}</p>` : ""}`;
@@ -1781,7 +1846,10 @@ function wire(b, f, v){
   });
   panel.querySelectorAll(".fhit-mini").forEach(el=>{ el.onclick = ()=> toggleEdge(b, +el.dataset.edge); });
   panel.querySelectorAll("[data-path]").forEach(el=>{
-    el.oninput = ()=>{ b[el.dataset.path] = el.value; saveBudovaDebounced(b.id, b); };
+    el.oninput = ()=>{
+      b[el.dataset.path] = el.value; saveBudovaDebounced(b.id, b);
+      if(el.dataset.path === "zateplenie") refreshBuildingColors();
+    };
   });
   panel.querySelectorAll("[data-fpath]").forEach(el=>{
     el.oninput = ()=>{ f[el.dataset.fpath] = el.value; savePrieceliaDebounced(f.id, f, b.id); };
