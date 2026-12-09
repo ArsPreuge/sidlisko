@@ -549,7 +549,7 @@ async function boot(){
   try{
     map = new mapboxgl.Map({
       container: "sp-map",
-      style: "mapbox://styles/tomin9/cle5ygem4004h01qge9x73z3q",
+      style: "mapbox://styles/tomin9/cmxgot6u1006p01qz0mvd56dq",
       center: initialCenter,
       zoom: 15
     });
