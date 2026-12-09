@@ -882,7 +882,6 @@ function renderPrehlad(){
   panel.innerHTML = crumb([{t:"prehľad"}]) + `<div class="pad">
     <p class="eyebrow">Podklad</p>
     <h2 class="title">Sídlisko Píly<br>na reálnej mape</h2>
-    <p class="lead">Obrysy ${n} domov pochádzajú z tvojho Mapbox datasetu „budovy pily" — reálne súradnice, presná orientácia priečelí podľa skutočného kompasu. Klikni na dom v mape alebo použi záložky hore.</p>
     <h3 class="sec">Sídlisko v číslach</h3>
     <table class="meta">
       <tr><th>Domy</th><td>${n}</td></tr>
