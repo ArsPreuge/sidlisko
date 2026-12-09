@@ -574,7 +574,7 @@ async function boot(){
   map.addSource("facades", {type:"geojson", data:facadesFC()});
 
   map.addLayer({id:"buildings-fill", type:"fill", source:"buildings",
-    paint:{"fill-color":["get","farba"], "fill-opacity":(ZATEPLENIE_ZOBRAZIT||ETAPY_ZOBRAZIT) ? 0.75 : 0.55}});
+    paint:{"fill-color":["get","farba"], "fill-opacity":0.75}});
   map.addLayer({id:"buildings-line", type:"line", source:"buildings",
     paint:{"line-color":"#14161a", "line-width":1}});
   map.addLayer({id:"buildings-active-fill", type:"fill", source:"buildings",
@@ -664,7 +664,7 @@ wireTabs();
 
 function refreshBuildingColors(){
   if(map && map.getSource("buildings")) map.getSource("buildings").setData(buildingsFC());
-  if(map && map.getLayer && map.getLayer("buildings-fill")) map.setPaintProperty("buildings-fill", "fill-opacity", (ZATEPLENIE_ZOBRAZIT||ETAPY_ZOBRAZIT) ? 0.75 : 0.55);
+  if(map && map.getLayer && map.getLayer("buildings-fill")) map.setPaintProperty("buildings-fill", "fill-opacity", 0.75);
   renderZateplenieLegend();
 }
 // Legenda farieb domov podľa stavu zateplenia (v ľavom hornom rohu mapy).
