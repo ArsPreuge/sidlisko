@@ -202,7 +202,7 @@
   display:flex;align-items:center;justify-content:center;
 }
 .sidlisko-pily-app .vmark:hover{z-index:2}
-.sidlisko-pily-app .vmark.is-active{outline:3px solid var(--survey);outline-offset:1px;z-index:2}
+.sidlisko-pily-app .vmark.is-active{background:#e8829a;outline:3px solid var(--survey);outline-offset:1px;z-index:2}
 
 /* ---------- motívy ---------- */
 .sidlisko-pily-app .mchip{display:inline-block;width:10px;height:10px;border-radius:50%;

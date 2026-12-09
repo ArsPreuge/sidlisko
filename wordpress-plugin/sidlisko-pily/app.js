@@ -1439,7 +1439,7 @@ function photoBlock(f, activeVyskytId, addingMode){
   }
   const dots = f.vyskyty.map((v,i)=>{
     const m = DATA.motivy.find(x=>x.id===v.motivId);
-    const farba = "#14161a"; // všetky bodky rovnakou farbou
+    const farba = "#8d939a"; // všetky bodky rovnako sivé, vybraná je ružová (CSS)
     const cls = v.id===activeVyskytId ? " is-active" : "";
     return `<button type="button" class="vmark${cls}" style="left:${(v.x*100).toFixed(3)}%;top:${(v.y*100).toFixed(3)}%;--mc:${esc(farba)}" data-v="${esc(v.id)}" title="${esc(m?m.nazov:'bez motívu')} · ${esc(String(v.cislo||i+1))}">${v.cislo||i+1}</button>`;
   }).join("");
