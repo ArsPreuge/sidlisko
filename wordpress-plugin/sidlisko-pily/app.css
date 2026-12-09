@@ -260,3 +260,10 @@
 /* Zateplenie a Etapy: dve samostatné kolónky pod sebou */
 .sidlisko-pily-app #sp-legend.map-legend{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .sidlisko-pily-app #sp-legend .map-box{background:rgba(255,255,255,.92);border:1px solid var(--line);padding:7px 10px}
+/* úprava strán domu v pôdoryse */
+.sidlisko-pily-app .plan-rozdelit .fhit-mini{cursor:crosshair}
+.sidlisko-pily-app .plan-rozdelit .fedge{stroke-dasharray:none;stroke:#8a8780;stroke-width:2}
+.sidlisko-pily-app .plan-rozdelit .fedge.is-facade,.sidlisko-pily-app .plan-rozdelit .fedge.is-active{stroke:var(--ink);stroke-width:3}
+.sidlisko-pily-app .pvert{fill:#fff;stroke:var(--ink);stroke-width:1.5;cursor:pointer}
+.sidlisko-pily-app .pvert:hover{fill:var(--survey);stroke:var(--survey)}
+.sidlisko-pily-app .plan-rozdelit,.sidlisko-pily-app .plan-spojit{flex-direction:column}

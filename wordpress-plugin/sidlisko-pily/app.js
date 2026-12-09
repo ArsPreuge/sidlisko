@@ -397,6 +397,64 @@ function toggleEdge(b, edgeIndex){
   if(map.getSource("facades")) map.getSource("facades").setData(facadesFC());
   go(b.id, nf.id);
 }
+/* Úprava strán domu v pôdoryse (režim Editovať):
+   rozdelenie strany = vloží sa nový bod obrysu, spojenie strán = bod obrysu sa odstráni.
+   Priečelia sa posunú na nové strany; čísla priečelí (P1…) a diel sa nemenia,
+   okrem diel presunutých pri spájaní dvoch priečelí (dostanú ďalšie voľné čísla). */
+function ulozTvarDomu(b, novyPoly, mapujStranu){
+  b.poly = novyPoly;
+  b.priecelia.forEach(f=>{
+    if(f.edgeIndex===null || f.edgeIndex===undefined || f.unresolved) return;
+    f.edgeIndex = mapujStranu(f.edgeIndex);
+    const e = edgeInfo(novyPoly, f.edgeIndex);
+    f.smer = e.smer; f.dlzka = e.lenM;
+    f.edgeLL = edgeLLOf(novyPoly, f.edgeIndex);
+    savePriecelie(f, b.id);
+  });
+  dbWrite("update", "budovy", { id:b.id, poly:novyPoly, updated_at:new Date().toISOString() });
+  S.planNastroj = null;
+  if(map && map.getSource && map.getSource("buildings")) map.getSource("buildings").setData(buildingsFC());
+  if(map && map.getSource && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
+  render();
+}
+function rozdelStranu(b, i, t){
+  const poly = b.poly, n = poly.length;
+  const a = poly[i], c = poly[(i+1)%n];
+  const bod = [a[0]+(c[0]-a[0])*t, a[1]+(c[1]-a[1])*t];
+  const novy = poly.slice(0, i+1).concat([bod], poly.slice(i+1));
+  // priečelie na rozrezanej strane ostane na dlhšej časti
+  ulozTvarDomu(b, novy, j => j < i ? j : j > i ? j+1 : (t >= 0.5 ? i : i+1));
+}
+function spojStrany(b, k){
+  const poly = b.poly, n = poly.length;
+  if(n <= 3){ alert("Dom musí mať aspoň tri strany."); return; }
+  const e1 = (k-1+n)%n, e2 = k;               // strany pred a za bodom
+  const spojena = k > 0 ? k-1 : n-2;          // index spojenej strany v novom obryse
+  const A = b.priecelia.find(f=>f.edgeIndex===e1 && !f.unresolved);
+  const B = b.priecelia.find(f=>f.edgeIndex===e2 && !f.unresolved);
+  if(A && B){
+    // ponechá sa priečelie s viac dielami (pri zhode to s nižším číslom)
+    const [ponechat, zrusit] = (B.vyskyty.length > A.vyskyty.length || (B.vyskyty.length===A.vyskyty.length && (B.cislo||99) < (A.cislo||99))) ? [B, A] : [A, B];
+    const lbl = f => "P" + (f.cislo || "?");
+    let otazka = `Spojiť ${lbl(ponechat)} a ${lbl(zrusit)} do jedného priečelia ${lbl(ponechat)}?`;
+    if(zrusit.vyskyty.length) otazka += `\n\n${zrusit.vyskyty.length} diel z ${lbl(zrusit)} sa presunie pod ${lbl(ponechat)} a dostanú nové čísla.` + (zrusit.fotoUrl && ponechat.fotoUrl ? ` Ich body sú zakreslené na fotke ${lbl(zrusit)}, preto ich na fotke ${lbl(ponechat)} skontroluj.` : "");
+    if(!confirm(otazka)) return;
+    if(!ponechat.fotoUrl && zrusit.fotoUrl) ponechat.fotoUrl = zrusit.fotoUrl;
+    ["nazov","popis","vyzdoba","autor","rok","stav"].forEach(k2=>{ if(!ponechat[k2] && zrusit[k2]) ponechat[k2] = zrusit[k2]; });
+    ponechat.podklady = (ponechat.podklady||[]).concat(zrusit.podklady||[]);
+    zrusit.vyskyty.forEach(v=>{
+      v.cislo = dalsieCisloDiela(ponechat);
+      ponechat.vyskyty.push(v);
+      saveVyskyt(v, ponechat.id);
+    });
+    zrusit.vyskyty = [];
+    b.priecelia = b.priecelia.filter(f=>f!==zrusit);
+    deletePrieceliaRemote(zrusit.id);
+    if(S.route.priecelie===zrusit.id) S.route = {...S.route, priecelie:ponechat.id, vyskyt:null, motiv:null};
+  }
+  const novy = poly.filter((_,i)=>i!==k);
+  ulozTvarDomu(b, novy, j => (j===e1 || j===e2) ? spojena : (j > k ? j-1 : j));
+}
 function centroidLL(poly){
   let lng=0, lat=0;
   poly.forEach(p=>{lng+=p[0]; lat+=p[1];});
@@ -757,7 +815,7 @@ function renderEditModeToggle(){
 function setEditMode(on){
   S.editMode = on;
   if(!on){
-    S.reassignPriecelie = null; // prepínač ovláda len mapu (pridávanie priečelí)
+    S.reassignPriecelie = null; S.planNastroj = null; // prepínač ovláda len mapu (priečelia)
   }
   hoveredEdgeIndex = null;
   if(map && map.getSource && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
@@ -1351,11 +1409,12 @@ function selectRow(label, val, path, options){
     ${options.map(o=>`<option value="${esc(o)}"${val===o?" selected":""}>${esc(o)}</option>`).join("")}
   </select></td></tr>`;
 }
-function miniPlan(b, activeId, legendHtml){
+function miniPlan(b, activeId, legendHtml, nastroj){
   const local = toLocalPoly(b.poly);
   const xs=local.map(p=>p[0]), ys=local.map(p=>p[1]);
   const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
-  const W=250,H=190,pad=22;
+  // pri rozdeľovaní/spájaní strán je pôdorys väčší, aby sa dalo presne kliknúť
+  const W = nastroj ? 400 : 250, H = nastroj ? 300 : 190, pad = 22;
   const s = Math.min((W-pad*2)/Math.max(x1-x0,1), (H-pad*2)/Math.max(y1-y0,1));
   const ox = (W-(x1-x0)*s)/2 - x0*s, oy = (H-(y1-y0)*s)/2 + y1*s;
   const P = p => [p[0]*s+ox, oy-p[1]*s];
@@ -1367,9 +1426,13 @@ function miniPlan(b, activeId, legendHtml){
     return `<line class="fedge${cls}"${f?` data-f="${esc(f.id)}"`:""} x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}"></line>
             <line class="fhit-mini" x1="${a[0]}" y1="${a[1]}" x2="${c[0]}" y2="${c[1]}" data-edge="${i}"></line>`;
   }).join("");
-  return `<div class="plan">
+  const vrcholy = nastroj==="spojit" ? local.map((p,i)=>{
+    const q = P(p);
+    return `<circle class="pvert" data-vert="${i}" cx="${q[0]}" cy="${q[1]}" r="6"><title>Spojiť strany v tomto bode</title></circle>`;
+  }).join("") : "";
+  return `<div class="plan${nastroj?" plan-"+nastroj:""}">
     <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pôdorys s priečeliami">
-      <polygon class="fill" points="${pts}"></polygon>${edges}
+      <polygon class="fill" points="${pts}"></polygon>${edges}${vrcholy}
       <g transform="translate(${W-20},20)" font-family="IBM Plex Mono" font-size="10" fill="#5a6068">
         <line x1="0" y1="12" x2="0" y2="-4" stroke="#5a6068" stroke-width="1"></line>
         <text x="0" y="-7" text-anchor="middle">S</text>
@@ -1428,8 +1491,16 @@ function renderBudova(b){
     ${b.popis ? `<h3 class="sec">Popis</h3><p class="lead" style="font-size:14px">${esc(b.popis)}</p>` : ""}`;
 
   const bs = budovaStats(b);
+  const nastroj = (S.editMode && MOZE_UPRAVOVAT) ? (S.planNastroj || null) : null;
+  const nastrojeHtml = (S.editMode && MOZE_UPRAVOVAT) ? `<div class="row" style="margin-top:14px;margin-bottom:6px">
+      <button class="tool" data-plan-nastroj="rozdelit" aria-pressed="${nastroj==="rozdelit"}" title="Rozdeliť stranu domu na dve časti">✂ Rozdeliť stranu</button>
+      <button class="tool" data-plan-nastroj="spojit" aria-pressed="${nastroj==="spojit"}" title="Spojiť dve susedné strany do jednej">Spojiť strany</button>
+    </div>
+    ${nastroj==="rozdelit" ? `<p class="hint" style="margin-top:0">Klikni na stranu domu v pôdoryse presne tam, kde ju chceš rozrezať.</p>` : ""}
+    ${nastroj==="spojit" ? `<p class="hint" style="margin-top:0">Klikni na bod (krúžok) medzi dvoma stranami, ktoré chceš spojiť do jednej.</p>` : ""}` : "";
   const prieceliaTab = `
-    ${miniPlan(b, S.route.priecelie || null, `${bs.motivov} motívov<br>${bs.diel} diel`)}
+    ${nastrojeHtml}
+    ${miniPlan(b, S.route.priecelie || null, nastroj ? "" : `${bs.motivov} motívov<br>${bs.diel} diel`, nastroj)}
     ${b.priecelia.length ? `<ul class="list">${b.priecelia.map((f,i)=>{
         const fs = facadeStats(f);
         const label = f.nazov || (SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer]+" priečelie" : "priečelie");
@@ -2215,7 +2286,25 @@ function wire(b, f, v, root){
     el.onclick = ()=>{ S.priecelieEdit = !S.priecelieEdit; if(!S.priecelieEdit) S.addingVyskyt=null; render(); };
     el.onkeydown = e => { if(e.key==="Enter") el.click(); };
   });
-  panel.querySelectorAll(".fhit-mini").forEach(el=>{ el.onclick = ()=> toggleEdge(b, +el.dataset.edge); });
+  panel.querySelectorAll(".fhit-mini").forEach(el=>{
+    el.onclick = (e)=>{
+      if(S.editMode && S.planNastroj==="rozdelit"){
+        const svg = el.ownerSVGElement, pt = svg.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+        const x1=+el.getAttribute("x1"), y1=+el.getAttribute("y1"), x2=+el.getAttribute("x2"), y2=+el.getAttribute("y2");
+        const dx=x2-x1, dy=y2-y1, d2 = dx*dx+dy*dy || 1;
+        const t = Math.min(0.97, Math.max(0.03, ((q.x-x1)*dx + (q.y-y1)*dy)/d2));
+        rozdelStranu(b, +el.dataset.edge, t);
+        return;
+      }
+      toggleEdge(b, +el.dataset.edge);
+    };
+  });
+  panel.querySelectorAll("[data-plan-nastroj]").forEach(el=>{
+    el.onclick = ()=>{ S.planNastroj = (S.planNastroj===el.dataset.planNastroj) ? null : el.dataset.planNastroj; render(); };
+  });
+  panel.querySelectorAll(".pvert").forEach(el=>{ el.onclick = ()=> spojStrany(b, +el.dataset.vert); });
   panel.querySelectorAll("[data-path]").forEach(el=>{
     el.oninput = ()=>{
       b[el.dataset.path] = el.value; saveBudovaDebounced(b.id, b);
