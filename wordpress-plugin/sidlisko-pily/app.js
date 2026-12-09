@@ -1361,9 +1361,29 @@ function bodVPolygone(ll, poly){
   const ref = poly[0];
   return inPoly(localXY(ll[0], ll[1], ref[0], ref[1]), poly.map(p=>localXY(p[0], p[1], ref[0], ref[1])));
 }
+// vzdialenosť bodu od obrysu (v metroch)
+function vzdialenostOdObrysu(ll, poly){
+  const ref = ll, P = [0,0];
+  let min = Infinity;
+  for(let i=0;i<poly.length;i++){
+    const a = localXY(poly[i][0], poly[i][1], ref[0], ref[1]);
+    const c = localXY(poly[(i+1)%poly.length][0], poly[(i+1)%poly.length][1], ref[0], ref[1]);
+    const dx=c[0]-a[0], dy=c[1]-a[1], d2=dx*dx+dy*dy||1e-9;
+    const t = Math.max(0, Math.min(1, ((P[0]-a[0])*dx + (P[1]-a[1])*dy)/d2));
+    min = Math.min(min, Math.hypot(a[0]+t*dx-P[0], a[1]+t*dy-P[1]));
+  }
+  return min;
+}
+// rovnaký tvar = každý roh jedného obrysu leží do 1 m od hrany druhého a naopak
+// (mapa ukladá súradnice zaokrúhlené, prípadne vynechá rohy ležiace na priamke)
 function rovnakyTvar(a, b){
-  if(a.length !== b.length) return false;
-  return a.every(p=> b.some(q=> llDistanceMeters(p, q, p[0], p[1]) <= 0.3));
+  return a.every(p=> vzdialenostOdObrysu(p, b) <= 1.0) && b.every(p=> vzdialenostOdObrysu(p, a) <= 1.0);
+}
+// miera prekrytia dvoch obrysov 0–1: podiel rohov, ktoré ležia v druhom obryse alebo pri jeho hrane
+// (stred tvaru L alebo U môže ležať mimo domu, preto nie podľa stredu)
+function prekryv(a, b){
+  const v = (x, y)=> x.filter(p=> bodVPolygone(p, y) || vzdialenostOdObrysu(p, y) <= 2).length / x.length;
+  return (v(a, b) + v(b, a)) / 2;
 }
 // priradí priečelie na stranu nového obrysu, ktorá najlepšie sedí so starou stenou
 function najdiNovuStranu(edgeLL, poly){
@@ -1390,12 +1410,18 @@ function pripravObrysy(nove, zdroj){
     const nk = normKod(n.kod);
     // zhoda podľa označenia platí len vtedy, keď dom leží na tom istom mieste
     // (ID v Mapboxe môže byť aj obyčajné poradové číslo)
-    const cN = centroidLL(n.poly);
-    let b = nk ? DATA.budovy.find(x=> normKod(x.kod) === nk && !vyuzite.has(x.id) && llDistanceMeters(centroidLL(x.poly), cN, cN[0], cN[1]) < 40) : null;
+    const bbN = bboxLL(n.poly);
+    const blizko = x => { const q = bboxLL(x.poly); return !(q[1][0] < bbN[0][0]-0.0005 || q[0][0] > bbN[1][0]+0.0005 || q[1][1] < bbN[0][1]-0.0004 || q[0][1] > bbN[1][1]+0.0004); };
+    let b = nk ? DATA.budovy.find(x=> normKod(x.kod) === nk && !vyuzite.has(x.id) && blizko(x) && prekryv(n.poly, x.poly) >= 0.3) : null;
     let podla = b ? "označenia" : "";
     if(!b){
-      const c = centroidLL(n.poly);
-      b = DATA.budovy.find(x=> !vyuzite.has(x.id) && (bodVPolygone(c, x.poly) || bodVPolygone(centroidLL(x.poly), n.poly)));
+      let najl = 0;
+      DATA.budovy.forEach(x=>{
+        if(vyuzite.has(x.id) || !blizko(x)) return;
+        const pr = prekryv(n.poly, x.poly);
+        if(pr > najl){ najl = pr; b = x; }
+      });
+      if(najl < 0.5) b = null;
       if(b) podla = "polohy";
     }
     if(!b){ nove_domy.push(n); return; }
@@ -1444,9 +1470,21 @@ function renderObrysyNahlad(){
       <button class="tool" id="sp-obrysy-zrusit">Zrušiť</button>
     </div>
   </div>`;
+  // pri prechode myšou: starý obrys červený, nový obrys z Mapboxu ako modrá čiara
+  const ukazNovy = poly=>{
+    if(!map || !map.getSource) return;
+    const data = {type:"FeatureCollection", features: poly ? [{type:"Feature", properties:{}, geometry:{type:"Polygon", coordinates:[poly.concat([poly[0]])]}}] : []};
+    if(map.getSource("obrys-novy")) map.getSource("obrys-novy").setData(data);
+    else if(map.addSource){
+      map.addSource("obrys-novy", {type:"geojson", data});
+      map.addLayer({id:"obrys-novy-line", type:"line", source:"obrys-novy", paint:{"line-color":"#1f6fd0", "line-width":3}});
+    }
+  };
   panel.querySelectorAll("[data-obrys-b]").forEach(el=>{
-    el.addEventListener("mouseenter", ()=> zvyrazniDom(el.dataset.obrysB));
-    el.addEventListener("mouseleave", ()=> zvyrazniDom(null));
+    const z = o.zmeny.find(x=>x.b.id===el.dataset.obrysB);
+    el.addEventListener("mouseenter", ()=>{ zvyrazniDom(el.dataset.obrysB); ukazNovy(z && z.poly); });
+    el.addEventListener("mouseleave", ()=>{ zvyrazniDom(null); ukazNovy(null); });
+    el.onclick = ()=>{ if(map && z) map.fitBounds(bboxLL(z.poly.concat(z.b.poly)), {padding:120, maxZoom:19, duration:500}); };
   });
   const ch = panel.querySelector("#sp-obrysy-pridat");
   if(ch) ch.onchange = ()=>{ o.pridatNove = ch.checked; };
