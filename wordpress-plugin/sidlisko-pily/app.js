@@ -56,7 +56,7 @@ async function loadFromSupabase(){
     id: row.id, kod: row.kod, nazov: row.nazov||"", adresa: row.adresa||"",
     rok: row.rok||"", etapa: row.etapa||"", oznacenie: row.oznacenie||"", typ: row.typ||"bytový dom",
     zateplenie: normalizeZateplenie(row.zateplenie), stav: row.stav||"", umelecId: row.umelec_id||"",
-    popis: row.popis||"", poly: row.poly, podklady: row.podklady||[],
+    popis: row.popis||"", odovzdanie: row.odovzdanie||"", pramen: row.pramen||"", poly: row.poly, podklady: row.podklady||[],
     priecelia: (prieceliaRows||[]).filter(f=>f.budova_id===row.id).map(f=>({
       id: f.id, edgeIndex: f.edge_index, smer: f.smer, dlzka: f.dlzka,
       nazov: f.nazov||"", popis: f.popis||"", vyzdoba: f.vyzdoba||"",
@@ -152,7 +152,7 @@ function budovaRow(b){
   // prepísať tvar, ktorý bol medzičasom spresnený/zmenený inak (napr. importom).
   return { id:b.id, kod:b.kod, nazov:b.nazov, adresa:b.adresa, rok:b.rok, etapa:b.etapa||"",
     oznacenie:b.oznacenie, typ:b.typ, zateplenie:b.zateplenie, umelec_id:b.umelecId||null,
-    stav:b.stav, popis:b.popis, podklady:b.podklady,
+    stav:b.stav, popis:b.popis, odovzdanie:b.odovzdanie||"", pramen:b.pramen||"", podklady:b.podklady,
     updated_at:new Date().toISOString() };
 }
 function prieceliaRow(f, budovaId){
@@ -1575,7 +1575,11 @@ function renderBudova(b){
     </table>
     ${b.umelecId ? `<p class="hint">Profil umelca: ${umelecView}</p>` : ""}
     <h3 class="sec">Popis</h3>
-    <textarea class="in" data-path="popis" placeholder="Popis domu, história, kontext…">${esc(b.popis)}</textarea>` : `
+    <textarea class="in" data-path="popis" placeholder="Popis domu, história, kontext…">${esc(b.popis)}</textarea>
+    <h3 class="sec">Odovzdanie do užívania</h3>
+    <textarea class="in" data-path="odovzdanie" placeholder="Kedy a komu bol dom odovzdaný do užívania…">${esc(b.odovzdanie)}</textarea>
+    <h3 class="sec">Autor a prameň</h3>
+    <textarea class="in" data-path="pramen" placeholder="Autor projektu, zdroj údajov (archív, publikácia…)">${esc(b.pramen)}</textarea>` : `
     ${editToggle}
     <table class="meta">
       ${viewRow("Pôvodné označenie", esc(b.oznacenie))}
@@ -1587,7 +1591,9 @@ function renderBudova(b){
       ${viewRow("Umelec", umelecView)}
       ${suhrnRows}
     </table>
-    ${b.popis ? `<h3 class="sec">Popis</h3><p class="lead" style="font-size:14px">${esc(b.popis)}</p>` : ""}`;
+    ${b.popis ? `<h3 class="sec">Popis</h3><p class="lead" style="font-size:14px">${esc(b.popis)}</p>` : ""}
+    ${b.odovzdanie ? `<h3 class="sec">Odovzdanie do užívania</h3><p class="lead" style="font-size:14px;white-space:pre-line">${esc(b.odovzdanie)}</p>` : ""}
+    ${b.pramen ? `<h3 class="sec">Autor a prameň</h3><p class="lead" style="font-size:14px;white-space:pre-line">${esc(b.pramen)}</p>` : ""}`;
 
   const bs = budovaStats(b);
   const nastroj = (S.editMode && MOZE_UPRAVOVAT) ? (S.planNastroj || null) : null;
