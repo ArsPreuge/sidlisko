@@ -52,11 +52,12 @@ async function loadFromSupabase(){
   }));
 }
 
-// Staršie hodnoty (pred rozdelením na štádiá) sa zobrazia v novom tvare,
+// Staršie a prázdne hodnoty sa zobrazia v novom tvare,
 // kým ich neprevedie migrácia 008 v databáze.
 function normalizeZateplenie(v){
-  v = v || "";
-  if(v === "nezateplené") return "nezateplené – neuvažuje sa";
+  v = (v || "").trim();
+  // Dom bez vyplneného stavu je nezateplený a o zateplení sa neuvažuje.
+  if(v === "" || v === "nezateplené") return "nezateplené – neuvažuje sa";
   if(v === "príprava zateplenia") return "v procese: 1 úvaha";
   return v;
 }
