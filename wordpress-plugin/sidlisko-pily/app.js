@@ -1574,7 +1574,9 @@ function renderBudova(b){
     if(v.motivId) groupedB[v.motivId] = (groupedB[v.motivId]||0)+1;
     else standaloneB.push({f, v});
   }));
-  const groupedBKeys = Object.keys(groupedB);
+  // motívy zoradené podľa čísla (číslo umelca, potom číslo motívu: 2.1, 2.2, 2.10 …)
+  const motivPoradie = id => { const m = DATA.motivy.find(x=>x.id===id); return m ? [umelecCislo(m.umelecId), +m.cislo||9999] : [9999, 9999]; };
+  const groupedBKeys = Object.keys(groupedB).sort((x,y)=>{ const a1=motivPoradie(x), b1=motivPoradie(y); return a1[0]-b1[0] || a1[1]-b1[1]; });
   const pocetDiel = n => n===1 ? "1 dielo" : (n>=2 && n<=4 ? n+" diela" : n+" diel");
   const motivyTab = `
     <h3 class="sec">Motívy na budove <span class="kod">${groupedBKeys.length}</span></h3>
@@ -1590,7 +1592,7 @@ function renderBudova(b){
         <span class="fdir">${pocetDiel(standaloneB.length)}</span>
       </button></li>` : ""}</ul>`
       : `<div class="empty">Na tejto budove zatiaľ nie je označený žiadny motív. Označ diela na fotke priečelia v záložke Priečelia.</div>`}
-  <p class="hint">Klikni na motív pre jeho detail a nahranie fotografie.</p>`;
+`;
 
   const podkladyTab = `
     <h3 class="sec">Podklady</h3>
