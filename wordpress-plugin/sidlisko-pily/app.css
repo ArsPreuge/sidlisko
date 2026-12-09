@@ -28,6 +28,7 @@
   text-transform:uppercase;margin:0;
 }
 .sidlisko-pily-app header h1 a{color:inherit;text-decoration:none}
+.sidlisko-pily-app header h1 .sp-logo{width:30px !important;height:30px !important;max-width:none !important;display:inline-block;vertical-align:-8px;margin:-6px 10px 0 0;border:0;box-shadow:none}
 .sidlisko-pily-app header h1 a:hover{color:var(--survey)}
 .sidlisko-pily-app header .sub{font-family:var(--mono);font-size:11px;color:var(--ink-2);letter-spacing:.04em}
 .sidlisko-pily-app header .spacer{flex:1}
