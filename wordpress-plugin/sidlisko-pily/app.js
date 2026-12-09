@@ -770,7 +770,7 @@ function addDetailCloseButton(){
   const btn = document.createElement("button");
   btn.className = "detail-close"; btn.type = "button";
   btn.title = "Zavrieť"; btn.setAttribute("aria-label", "Zavrieť");
-  btn.textContent = "×";
+  btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1L11 11M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" fill="none"/></svg>';
   btn.onclick = closeDetail;
   detailPanel.prepend(btn);
 }
@@ -975,7 +975,7 @@ function render(){
     const btn = document.createElement("button");
     btn.className = "detail-close"; btn.type = "button";
     btn.title = "Zavrieť priečelie"; btn.setAttribute("aria-label", "Zavrieť priečelie");
-    btn.textContent = "×";
+    btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1L11 11M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" fill="none"/></svg>';
     btn.onclick = ()=> go(S.route.budova, null, null, {noFit:true});
     midPanel.prepend(btn);
   }
