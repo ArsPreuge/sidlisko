@@ -54,7 +54,7 @@ async function loadFromSupabase(){
   }));
   DATA.budovy = (budovyRows||[]).map(row=>({
     id: row.id, kod: row.kod, nazov: row.nazov||"", adresa: row.adresa||"",
-    rok: row.rok||"", oznacenie: row.oznacenie||"", typ: row.typ||"bytový dom",
+    rok: row.rok||"", etapa: row.etapa||"", oznacenie: row.oznacenie||"", typ: row.typ||"bytový dom",
     zateplenie: normalizeZateplenie(row.zateplenie), stav: row.stav||"", umelecId: row.umelec_id||"",
     popis: row.popis||"", poly: row.poly, podklady: row.podklady||[],
     priecelia: (prieceliaRows||[]).filter(f=>f.budova_id===row.id).map(f=>({
@@ -150,7 +150,7 @@ function budovaRow(b){
   // poly (tvar budovy) sa v appke nikdy needituje, preto sa zámerne neposiela pri
   // bežnom ukladaní — inak by zastaraná verzia v pamäti prehliadača mohla ticho
   // prepísať tvar, ktorý bol medzičasom spresnený/zmenený inak (napr. importom).
-  return { id:b.id, kod:b.kod, nazov:b.nazov, adresa:b.adresa, rok:b.rok,
+  return { id:b.id, kod:b.kod, nazov:b.nazov, adresa:b.adresa, rok:b.rok, etapa:b.etapa||"",
     oznacenie:b.oznacenie, typ:b.typ, zateplenie:b.zateplenie, umelec_id:b.umelecId||null,
     stav:b.stav, popis:b.popis, podklady:b.podklady,
     updated_at:new Date().toISOString() };
@@ -1344,10 +1344,9 @@ function miniPlan(b, activeId, legendHtml){
 }
 function budovaTabsHtml(b, activeTab){
   const btn = (key,label)=>`<button class="tool" data-btab="${key}" aria-pressed="${activeTab===key}">${esc(label)}</button>`;
-  const nameTab = `<span style="display:flex;align-items:center;font-family:var(--sans);font-weight:700;font-size:14px;padding:5px 4px 5px 0">${esc(b.kod||b.id)}</span>`;
+  // označenie domu (napr. 002) slúži zároveň ako záložka s údajmi
   return `<div class="row" style="margin-top:0">
-    ${nameTab}
-    ${btn("zakladne","Údaje")}
+    ${btn("zakladne", b.kod||b.id)}
     ${btn("priecelia","Priečelia")}
     ${btn("motivy","Motívy")}
     ${btn("podklady","Podklady")}
@@ -1372,6 +1371,7 @@ function renderBudova(b){
       ${fieldRow("Pôvodné označenie", b.oznacenie, "oznacenie")}
       ${fieldRow("Adresa", b.adresa, "adresa")}
       ${fieldRow("Rok výstavby", b.rok, "rok")}
+      ${fieldRow("Etapa výstavby", b.etapa, "etapa")}
       ${fieldRow("Typ objektu", b.typ, "typ")}
       ${selectRow("Zateplenie", b.zateplenie, "zateplenie", ZATEPLENIE_MOZNOSTI)}
       ${umelecSelectRow("Umelec", b.umelecId, "umelecId")}
@@ -1384,6 +1384,7 @@ function renderBudova(b){
       ${viewRow("Pôvodné označenie", esc(b.oznacenie))}
       ${viewRow("Adresa", esc(b.adresa))}
       ${viewRow("Rok výstavby", esc(b.rok))}
+      ${viewRow("Etapa výstavby", esc(b.etapa))}
       ${viewRow("Typ objektu", esc(b.typ))}
       ${viewRow("Zateplenie", b.zateplenie ? `<span class="zat-sw" style="background:${zateplenieFarba(b.zateplenie)}"></span>${esc(b.zateplenie)}` : "")}
       ${viewRow("Umelec", umelecView)}
