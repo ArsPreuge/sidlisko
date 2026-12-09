@@ -202,3 +202,17 @@
 /* ---------- motívy ---------- */
 .sidlisko-pily-app .mchip{display:inline-block;width:10px;height:10px;border-radius:50%;
   background:var(--mc,#8d939a);margin-right:7px;vertical-align:baseline}
+
+/* Režim editovania */
+.sidlisko-pily-app .map-editmode{left:auto;right:14px}
+.sidlisko-pily-app.edit-off .edit-toggle,
+.sidlisko-pily-app.edit-off #sp-panel .btn,
+.sidlisko-pily-app.edit-off #sp-detail .btn:not(.detail-close),
+.sidlisko-pily-app.edit-off [data-pk-del]{display:none !important}
+.sidlisko-pily-app.edit-off .fedge:not(.is-facade):not(.is-active){display:none}
+.sidlisko-pily-app.edit-off .in:disabled,
+.sidlisko-pily-app.edit-off .kod-edit:disabled{
+  border-color:transparent !important;background:transparent !important;color:inherit;-webkit-text-fill-color:currentColor;
+  opacity:1;resize:none;appearance:none;-webkit-appearance:none;cursor:default;padding-left:0;
+}
+.sidlisko-pily-app.edit-off input[type=color]:disabled{pointer-events:none}

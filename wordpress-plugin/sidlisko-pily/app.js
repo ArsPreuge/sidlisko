@@ -278,6 +278,7 @@ function findFacadeByEdge(b, edgeIndex){
 function toggleEdge(b, edgeIndex){
   const existing = findFacadeByEdge(b, edgeIndex);
   if(existing){ go(b.id, existing.id); return; }
+  if(!S.editMode) return; // nové priečelie len v režime editovania
   const e = edgeInfo(b.poly, edgeIndex);
   const nf = {
     id: "f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), edgeIndex, smer:e.smer, dlzka:e.lenM,
@@ -303,7 +304,7 @@ const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">
 /* =========================================================================
    STAV a MAPA
    ========================================================================= */
-const S = { route:{budova:null, priecelie:null, vyskyt:null, umelec:null, motiv:null, list:null}, addingVyskyt:null, budovaTab:"zakladne", budovaEdit:false, priecelieEdit:false, motivyEdit:false, motivDetailEdit:false, reassignPriecelie:null, umelciEdit:false, umelecDetailEdit:false };
+const S = { route:{budova:null, priecelie:null, vyskyt:null, umelec:null, motiv:null, list:null}, editMode:false, addingVyskyt:null, budovaTab:"zakladne", budovaEdit:false, priecelieEdit:false, motivyEdit:false, motivDetailEdit:false, reassignPriecelie:null, umelciEdit:false, umelecDetailEdit:false };
 const panel = document.getElementById("sp-panel");
 const appRoot = panel.closest(".sidlisko-pily-app") || document;
 
@@ -351,7 +352,7 @@ function facadesFC(){
         properties:{ edgeIndex:i, isFacade: !!f, active: !!f && f.id===S.route.priecelie, hover: i===hoveredEdgeIndex },
         geometry:{ type:"LineString", coordinates:[a,c] }
       };
-    })
+    }).filter(ft=> S.editMode || ft.properties.isFacade) // bez editovania len existujúce priečelia
   };
 }
 
@@ -402,6 +403,7 @@ async function boot(){
     filter:["==",["get","id"], "__none__"],
     paint:{"line-color":"#14161a", "line-width":3}});
   renderZateplenieLegend();
+  renderEditModeToggle();
 
   map.addLayer({id:"facades-hit", type:"line", source:"facades",
     paint:{"line-width":18, "line-opacity":0}});
@@ -614,6 +616,38 @@ function goDielo(vyskytId){
   render();
 }
 // Zavrie vysunutý detailný panel a vráti sa na to, z čoho bol otvorený.
+/* Režim editovania: prepínač „Editovať“ v pravom hornom rohu mapy.
+   Vypnutý = pasport len na prezeranie (žiadne úpravy, pridávanie ani mazanie). */
+function renderEditModeToggle(){
+  const viewport = document.getElementById("sp-viewport");
+  if(!viewport) return;
+  let el = document.getElementById("sp-editmode");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "sp-editmode";
+    el.className = "map-legend map-editmode";
+    viewport.appendChild(el);
+  }
+  el.innerHTML = `<label class="zat-toggle"><input type="checkbox" data-editmode${S.editMode?" checked":""}><span class="track"></span>Editovať</label>`;
+  el.querySelector("[data-editmode]").onchange = e => setEditMode(!!e.target.checked);
+}
+function setEditMode(on){
+  S.editMode = on;
+  if(!on){
+    S.budovaEdit = S.priecelieEdit = S.motivyEdit = S.motivDetailEdit = S.umelciEdit = S.umelecDetailEdit = false;
+    S.addingVyskyt = null; S.reassignPriecelie = null;
+  }
+  hoveredEdgeIndex = null;
+  if(map && map.getSource && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
+  render();
+}
+function applyEditMode(){
+  appRoot.classList.toggle("edit-off", !S.editMode);
+  if(S.editMode) return;
+  [panel, detailPanel].forEach(root=>{
+    root.querySelectorAll("input, textarea, select").forEach(el=>{ if(el.type !== "file") el.disabled = true; });
+  });
+}
 function closeDetail(){
   const r = S.route;
   if(r.list==="umelci" || r.list==="motivy" || r.list==="diela"){ goList(r.list); return; }
@@ -814,6 +848,7 @@ function render(){
     else renderPrehlad();
   }
   addDetailCloseButton();
+  applyEditMode();
   updateTabs();
 }
 function budovaStats(b){
@@ -1806,6 +1841,14 @@ function fieldRow3(label,val,path){
   return `<tr><th>${esc(label)}</th><td><input class="in" data-vpath="${path}" value="${esc(val)}"></td></tr>`;
 }
 function podkladyBlok(arr, scope){
+  if(!S.editMode){
+    if(!arr || !arr.length) return `<div class="empty">Žiadne podklady.</div>`;
+    return `<ul class="list">${arr.map(p=>{
+      const nazov = esc(p.nazov || p.url || "podklad");
+      const link = p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:var(--survey)">${nazov}</a>` : nazov;
+      return `<li style="display:block;padding:6px 0">${p.typ?`<span class="kod" style="margin-right:8px">${esc(p.typ)}</span>`:""}${link}</li>`;
+    }).join("")}</ul>`;
+  }
   if(!arr || !arr.length) return `<div class="empty">Žiadne podklady. Pridaj prvý nižšie.</div>`;
   return `<ul class="list">${arr.map((p,i)=>`
     <li style="display:block">
