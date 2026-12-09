@@ -613,6 +613,23 @@ function goDielo(vyskytId){
   if(map && map.isStyleLoaded()) refreshMapSelection();
   render();
 }
+// Zavrie vysunutý detailný panel a vráti sa na to, z čoho bol otvorený.
+function closeDetail(){
+  const r = S.route;
+  if(r.list==="umelci" || r.list==="motivy" || r.list==="diela"){ goList(r.list); return; }
+  if(r.budova && r.priecelie){ go(r.budova, r.priecelie, null, {noFit:true}); return; }
+  if(r.budova){ go(r.budova, null, null, {noFit:true}); return; }
+  goList(null);
+}
+function addDetailCloseButton(){
+  if(!appRoot.classList.contains("has-detail")) return;
+  const btn = document.createElement("button");
+  btn.className = "detail-close"; btn.type = "button";
+  btn.title = "Zavrieť"; btn.setAttribute("aria-label", "Zavrieť");
+  btn.textContent = "×";
+  btn.onclick = closeDetail;
+  detailPanel.prepend(btn);
+}
 function goList(name){
   S.route = {budova:null, priecelie:null, vyskyt:null, umelec:null, motiv:null, list:name||null};
   try{ location.hash = name ? ("#/"+name) : "#/"; }catch(_){}
@@ -796,6 +813,7 @@ function render(){
     else if(S.route.list==="diela") renderDielaList();
     else renderPrehlad();
   }
+  addDetailCloseButton();
   updateTabs();
 }
 function budovaStats(b){
@@ -1022,7 +1040,7 @@ function wireMotivyList(){
     el.onkeydown = e => { if(e.key==="Enter") el.click(); };
   });
   panel.querySelectorAll("[data-mid]").forEach(el=>{
-    if(el.tagName==="BUTTON") el.onclick = ()=> goMotivDetail(el.dataset.mid);
+    if(el.tagName==="BUTTON") el.onclick = ()=> (S.route.motiv===el.dataset.mid && S.route.list==="motivy") ? closeDetail() : goMotivDetail(el.dataset.mid);
   });
   panel.querySelectorAll("[data-mfield]").forEach(el=>{
     el.oninput = ()=>{
@@ -1089,7 +1107,7 @@ function renderDielaList(){
 }
 function wireDielaList(){
   panel.querySelectorAll("[data-dielo]").forEach(el=>{
-    el.onclick = ()=> goDielo(el.dataset.dielo);
+    el.onclick = ()=> (S.route.vyskyt===el.dataset.dielo && S.route.list==="diela") ? closeDetail() : goDielo(el.dataset.dielo);
   });
 }
 function findVyskytById(vyskytId){
@@ -1387,11 +1405,11 @@ function wirePriecelie(b, f){
       render();
     };
     wrap.querySelectorAll(".vmark").forEach(dot=>{
-      dot.onclick = (e)=>{ e.stopPropagation(); go(b.id, f.id, dot.dataset.v); };
+      dot.onclick = (e)=>{ e.stopPropagation(); S.route.vyskyt===dot.dataset.v ? closeDetail() : go(b.id, f.id, dot.dataset.v); };
     });
   }
   panel.querySelectorAll("[data-mid]").forEach(el=>{
-    if(el.tagName==="BUTTON") el.onclick = ()=> goPrieceliaMotiv(b.id, f.id, el.dataset.mid);
+    if(el.tagName==="BUTTON") el.onclick = ()=> (S.route.motiv===el.dataset.mid && !S.route.vyskyt) ? closeDetail() : goPrieceliaMotiv(b.id, f.id, el.dataset.mid);
   });
   const reassignBtn = panel.querySelector("#sp-btn-reassign");
   if(reassignBtn) reassignBtn.onclick = ()=>{
@@ -1842,7 +1860,7 @@ function wire(b, f, v){
     el.onclick = ()=> go(el.dataset.b, el.dataset.f || null, el.dataset.v || null);
   });
   panel.querySelectorAll("[data-u]").forEach(el=>{
-    el.onclick = ()=> goUmelec(el.dataset.u);
+    el.onclick = ()=> (S.route.umelec===el.dataset.u && appRoot.classList.contains("has-detail")) ? closeDetail() : goUmelec(el.dataset.u);
     el.onkeydown = e => { if(e.key==="Enter") el.click(); };
   });
   panel.querySelectorAll("[data-mid]").forEach(el=>{
