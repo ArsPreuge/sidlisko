@@ -1227,7 +1227,7 @@ function renderBudovyList(){
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Zoznam</p>
     <h2 class="title">Budovy <span class="kod">${n}</span></h2>
-    ${n ? `<ul class="list">${DATA.budovy.map(b=>{
+    ${n ? `<ul class="list">${DATA.budovy.slice().sort((x,y)=>String(x.kod||x.id).localeCompare(String(y.kod||y.id), "sk", {numeric:true, sensitivity:"base"})).map(b=>{
         const kod = b.kod || b.id;
         const s = budovaStats(b);
         return `<li><button class="fitem" data-b="${b.id}">
