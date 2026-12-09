@@ -128,6 +128,22 @@ add_action('rest_api_init', function () {
         'callback' => 'sidlisko_pily_rest_subor',
     ]);
 
+    register_rest_route('sidlisko-pily/v1', '/vymazat-motivy', [
+        'methods'  => 'POST',
+        'permission_callback' => function () { return current_user_can('manage_options'); },
+        'callback' => function (WP_REST_Request $req) {
+            $aj_vyskyty = (bool) $req->get_param('aj_vyskyty');
+            $motivy = sidlisko_pily_nacitaj('motivy');
+            foreach ($motivy as $m) sidlisko_pily_zmaz('motivy', $m['id']);
+            $vyskyty = sidlisko_pily_nacitaj('vyskyty');
+            foreach ($vyskyty as $v) {
+                if ($aj_vyskyty) { sidlisko_pily_zmaz('vyskyty', $v['id']); }
+                elseif (!empty($v['motiv_id'])) { $v['motiv_id'] = null; sidlisko_pily_uloz('vyskyty', $v); }
+            }
+            return ['ok' => true, 'motivov' => count($motivy), 'vyskytov' => $aj_vyskyty ? count($vyskyty) : 0];
+        },
+    ]);
+
     register_rest_route('sidlisko-pily/v1', '/import', [
         'methods'  => 'POST',
         'permission_callback' => function () { return current_user_can('manage_options'); },
@@ -332,6 +348,19 @@ function sidlisko_pily_admin_stranka() {
       <pre id="sp-import-log" style="background:#fff;border:1px solid #ccd0d4;padding:10px;max-width:640px;white-space:pre-wrap;display:none"></pre>
       <?php if ($importovane && !$fronta): ?></details><?php endif; ?>
 
+      <h2>Motívy nanovo</h2>
+      <p>Vymaže všetky motívy (<?php echo (int) $pocty['motivy']; ?>), aby si ich mohol vytvoriť znova. Domy, priečelia, fotky a umelci ostanú.
+         <b>Najprv si stiahni zálohu (nižšie).</b></p>
+      <p>
+        <button class="button" data-sp-motivy="0">Vymazať motívy, diela na fotkách nechať</button>
+        <span class="description">– <?php echo (int) $pocty['vyskyty']; ?> označených diel ostane „bez motívu“, nové motívy im len priradíš.</span>
+      </p>
+      <p>
+        <button class="button button-link-delete" data-sp-motivy="1">Vymazať motívy aj diela na fotkách</button>
+        <span class="description">– zmizne aj <?php echo (int) $pocty['vyskyty']; ?> označených diel (bodiek na fotkách priečelí).</span>
+      </p>
+      <p id="sp-motivy-vysledok"></p>
+
       <h2>Záloha</h2>
       <p>Všetky údaje vo formáte JSON: <a href="<?php echo esc_url(rest_url('sidlisko-pily/v1/data')); ?>" target="_blank">stiahnuť</a> (otvorí sa, ulož cez Ctrl+S / Cmd+S).</p>
     </div>
@@ -351,6 +380,21 @@ function sidlisko_pily_admin_stranka() {
         if(!r.ok) throw new Error(j.message || ('chyba ' + r.status));
         return j;
       }
+      document.querySelectorAll('[data-sp-motivy]').forEach(b => b.onclick = async () => {
+        const aj = b.dataset.spMotivy === '1';
+        const text = aj ? 'Naozaj vymazať VŠETKY motívy aj VŠETKY označené diela na fotkách priečelí? Toto sa nedá vrátiť (len zo zálohy).'
+                        : 'Naozaj vymazať všetky motívy? Označené diela na fotkách ostanú bez motívu. Toto sa nedá vrátiť (len zo zálohy).';
+        if(!confirm(text)) return;
+        b.disabled = true;
+        const out = document.getElementById('sp-motivy-vysledok');
+        try{
+          const r = await fetch(<?php echo wp_json_encode(rest_url('sidlisko-pily/v1/vymazat-motivy')); ?>, {method:'POST', credentials:'same-origin',
+            headers:{'Content-Type':'application/json','X-WP-Nonce':nonce}, body: JSON.stringify({aj_vyskyty: aj})});
+          const j = await r.json();
+          if(!r.ok) throw new Error(j.message || r.status);
+          out.innerHTML = '<b>Hotovo.</b> Vymazané motívy: ' + j.motivov + (aj ? ', vymazané diela: ' + j.vyskytov : '') + '. Obnov stránku.';
+        }catch(e){ out.textContent = 'Chyba: ' + e.message; b.disabled = false; }
+      });
       btn.onclick = async () => {
         const lenSubory = btn.dataset.lenSubory === '1';
         if(!lenSubory && prepisat && !confirm('Naozaj prepísať všetky údaje vo WordPresse údajmi zo Supabase? Úpravy urobené po prvom prenose sa stratia.')) return;
