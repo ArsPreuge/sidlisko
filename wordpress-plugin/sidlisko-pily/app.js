@@ -574,7 +574,7 @@ async function boot(){
   else if(mm) goMotiv(mm[1]);
   else if(muc){ goList("umelci"); goUmelec(muc[1]); }
   else if(mu) goUmelec(mu[1]);
-  else if(mdi){ goList("diela"); goDielo(mdi[1]); }
+  else if(mdi) goDielo(mdi[1]);
   else if(mbu){ go(mbu[1], null, null, {noFit:true}); goUmelec(mbu[2]); }
   else if(ml) goList(ml[1]);
   else if(m && m[2] && m[3]) goPrieceliaMotiv(m[1], m[2], m[3]);
@@ -715,13 +715,11 @@ function goUmelec(umelecId){
   panel.scrollTop = 0;
 }
 function goDielo(vyskytId){
+  // záložka Diela bola zrušená – dielo sa otvára v jeho dome a priečelí
   const ctx = findVyskytById(vyskytId);
   if(!ctx) return;
-  if(vyskytId !== S.route.vyskyt){ const d=document.getElementById("sp-detail"); if(d) d.scrollTop=0; }
-  S.route = {budova:ctx.b.id, priecelie:ctx.f.id, vyskyt:vyskytId, umelec:null, motiv:null, list:"diela"};
-  try{ location.hash = "#/diela/"+vyskytId; }catch(_){}
-  if(map && map.isStyleLoaded()) refreshMapSelection();
-  render();
+  S.budovaTab = "priecelia";
+  go(ctx.b.id, ctx.f.id, vyskytId);
 }
 // Zavrie vysunutý detailný panel a vráti sa na to, z čoho bol otvorený.
 /* Režim editovania: prepínač „Editovať“ v pravom hornom rohu mapy.
@@ -775,6 +773,7 @@ function addDetailCloseButton(){
   detailPanel.prepend(btn);
 }
 function goList(name){
+  if(name==="diela") name = null; // záložka Diela bola zrušená
   S.route = {budova:null, priecelie:null, vyskyt:null, umelec:null, motiv:null, list:name||null};
   try{ location.hash = name ? ("#/"+name) : "#/"; }catch(_){}
   if(map && map.isStyleLoaded()) refreshMapSelection();
@@ -834,13 +833,7 @@ window.addEventListener("hashchange", ()=>{
   }
   const mdi = location.hash.match(/^#\/diela\/([^/]+)/);
   if(mdi){
-    if(S.route.vyskyt !== mdi[1] || S.route.list !== "diela"){
-      const ctx = findVyskytById(mdi[1]);
-      if(ctx){
-        S.route = {budova:ctx.b.id, priecelie:ctx.f.id, vyskyt:mdi[1], umelec:null, motiv:null, list:"diela"};
-        if(map && map.isStyleLoaded()) refreshMapSelection(); render();
-      }
-    }
+    if(S.route.vyskyt !== mdi[1]) goDielo(mdi[1]); // staré odkazy na zoznam Diela → dom a priečelie diela
     return;
   }
   const mbu = location.hash.match(/^#\/budova\/([^/]+)\/umelec\/([^/]+)/);
@@ -1192,7 +1185,7 @@ function renderMotivyList(){
     <h2 class="title">Motívy sgrafít <span class="kod">${totalVyskytov} diel</span></h2>
     ${editToggle}
     ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${MOZE_UPRAVOVAT ? " Pridaj prvý nižšie." : ""}</div>`}
-    ${bezMotivu ? `<p class="hint">${bezMotivu}× dielo zatiaľ bez priradeného motívu. <a data-go="list:diela" tabindex="0">Zobraziť v zozname Diela</a>.</p>` : ""}
+    ${bezMotivu ? `<p class="hint">${bezMotivu}× dielo zatiaľ bez priradeného motívu.</p>` : ""}
     ${MOZE_UPRAVOVAT ? `
     <h3 class="sec">Pridať motív</h3>
     <div class="row">
