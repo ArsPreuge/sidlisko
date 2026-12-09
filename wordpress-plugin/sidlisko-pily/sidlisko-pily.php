@@ -2,17 +2,50 @@
 /**
  * Plugin Name: Sídlisko Píly – pasport budov
  * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, dáta v Supabase) cez shortcode [sidlisko_pily].
- * Version: 2.51.1
+ * Version: 2.52.0
  * Author: Ars Preuge
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SIDLISKO_PILY_VERSION', '2.51.1');
+define('SIDLISKO_PILY_VERSION', '2.52.0');
+
+/**
+ * Je aktuálna stránka stránkou pasportu (obsahuje shortcode [sidlisko_pily])?
+ */
+function sidlisko_pily_is_app_page() {
+    if (is_admin() || !is_singular()) return false;
+    $post = get_queried_object();
+    return is_a($post, 'WP_Post') && has_shortcode($post->post_content, 'sidlisko_pily');
+}
+
+/**
+ * Celostránkový režim je zapnutý na stránke pasportu. Vypnúť sa dá
+ * pridaním ?wp=1 na koniec adresy (napr. novesidlisko.sk/pasport/?wp=1),
+ * keď treba stránku upraviť cez bežnú lištu WordPressu.
+ */
+function sidlisko_pily_is_fullscreen() {
+    return sidlisko_pily_is_app_page() && empty($_GET['wp']);
+}
+
+// Skryť administrátorskú lištu WordPressu (musí sa rozhodnúť ešte pred jej načítaním).
+add_action('wp', function () {
+    if (sidlisko_pily_is_fullscreen()) {
+        add_filter('show_admin_bar', '__return_false', 99999);
+    }
+});
+
+// Namiesto šablóny témy (hlavička, päta, lišty) použiť prázdnu šablónu len s pasportom.
+add_filter('template_include', function ($template) {
+    if (sidlisko_pily_is_fullscreen()) {
+        $custom = plugin_dir_path(__FILE__) . 'templates/celostranka.php';
+        if (file_exists($custom)) return $custom;
+    }
+    return $template;
+}, 99999);
 
 function sidlisko_pily_enqueue_assets() {
-    global $post;
-    if (!is_a($post, 'WP_Post') || !has_shortcode($post->post_content, 'sidlisko_pily')) return;
+    if (!sidlisko_pily_is_app_page()) return;
 
     wp_enqueue_style('sidlisko-pily-fonts', 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap', [], null);
     wp_enqueue_style('sidlisko-pily-mapbox-css', 'https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css', [], '3.1.2');
