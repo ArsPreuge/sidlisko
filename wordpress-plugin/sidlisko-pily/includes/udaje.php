@@ -233,6 +233,10 @@ function sidlisko_pily_rest_import(WP_REST_Request $req) {
     $krok = $req->get_param('krok');
 
     if ($krok === 'udaje') {
+        // poistka: po prenose sa údaje zo Supabase nesmú omylom prepísať nové úpravy
+        if (sidlisko_pily_importovane() && !$req->get_param('prepisat')) {
+            return new WP_Error('sp_uz_prenesene', 'Údaje už sú vo WordPresse. Nový prenos by prepísal tvoje úpravy.', ['status' => 409]);
+        }
         $vsetko = [];
         foreach (sidlisko_pily_tabulky() as $tab) {
             $vsetko[$tab] = [];
@@ -314,11 +318,19 @@ function sidlisko_pily_admin_stranka() {
       </p>
 
       <h2>Prenos zo Supabase</h2>
-      <p>Stiahne všetky údaje zo Supabase a fotky skopíruje do knižnice médií. <b>Údaje, ktoré sú už tu vo WordPresse, sa nahradia.</b>
+      <?php if ($importovane && !$fronta): ?>
+      <p>Prenos už prebehol. Odteraz sa pasport upravuje len tu vo WordPresse.</p>
+      <details><summary>Preniesť znova (neodporúča sa)</summary>
+      <p><b>Nový prenos nahradí všetky údaje vo WordPresse starými údajmi zo Supabase – stratia sa všetky úpravy urobené po prvom prenose.</b></p>
+      <p><label><input type="checkbox" id="sp-prepisat"> Áno, chcem prepísať údaje vo WordPresse</label></p>
+      <?php else: ?>
+      <p>Stiahne všetky údaje zo Supabase a fotky skopíruje do knižnice médií.
          Spusti to raz, pred tým, ako začneš upravovať pasport vo WordPresse.</p>
+      <?php endif; ?>
       <p><button class="button button-primary" id="sp-import"<?php echo $fronta && $importovane ? ' data-len-subory="1"' : ''; ?>>
         <?php echo $fronta && $importovane ? 'Dokončiť prenos súborov' : 'Preniesť údaje zo Supabase'; ?></button></p>
       <pre id="sp-import-log" style="background:#fff;border:1px solid #ccd0d4;padding:10px;max-width:640px;white-space:pre-wrap;display:none"></pre>
+      <?php if ($importovane && !$fronta): ?></details><?php endif; ?>
 
       <h2>Záloha</h2>
       <p>Všetky údaje vo formáte JSON: <a href="<?php echo esc_url(rest_url('sidlisko-pily/v1/data')); ?>" target="_blank">stiahnuť</a> (otvorí sa, ulož cez Ctrl+S / Cmd+S).</p>
@@ -330,16 +342,18 @@ function sidlisko_pily_admin_stranka() {
       const api = <?php echo wp_json_encode(rest_url('sidlisko-pily/v1/import')); ?>;
       const nonce = <?php echo wp_json_encode(wp_create_nonce('wp_rest')); ?>;
       const pis = t => { log.style.display = 'block'; log.textContent += t + '\n'; };
+      const prepisat = document.getElementById('sp-prepisat');
+      if(prepisat){ btn.disabled = true; prepisat.onchange = () => { btn.disabled = !prepisat.checked; }; }
       async function krok(k){
         const r = await fetch(api, {method:'POST', credentials:'same-origin',
-          headers:{'Content-Type':'application/json','X-WP-Nonce':nonce}, body: JSON.stringify({krok:k})});
+          headers:{'Content-Type':'application/json','X-WP-Nonce':nonce}, body: JSON.stringify({krok:k, prepisat: !!(prepisat && prepisat.checked)})});
         const j = await r.json().catch(()=>({message:'neplatná odpoveď servera'}));
         if(!r.ok) throw new Error(j.message || ('chyba ' + r.status));
         return j;
       }
       btn.onclick = async () => {
         const lenSubory = btn.dataset.lenSubory === '1';
-        if(!lenSubory && !confirm('Preniesť údaje zo Supabase? Údaje, ktoré sú už vo WordPresse, sa nahradia.')) return;
+        if(!lenSubory && prepisat && !confirm('Naozaj prepísať všetky údaje vo WordPresse údajmi zo Supabase? Úpravy urobené po prvom prenose sa stratia.')) return;
         btn.disabled = true; log.textContent = '';
         try{
           if(!lenSubory){
