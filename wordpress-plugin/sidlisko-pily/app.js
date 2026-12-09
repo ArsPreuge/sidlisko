@@ -1689,11 +1689,37 @@ function wireNovyMotiv(b, f, v){
     render();
   };
 }
+// číslo bodky diela na priečelí (= posledné číslo v kóde 001.2.7)
+function cisloBodky(f, v){ return String(v.cislo || f.vyskyty.indexOf(v)+1); }
+function cisloDielaHtml(f, v){
+  if(!MOZE_UPRAVOVAT) return "";
+  return `<h3 class="sec">Číslo bodky</h3>
+    <div class="row" style="margin-top:0;align-items:center">
+      <input class="in" id="sp-cislo-diela" type="number" min="1" step="1" style="width:90px" value="${esc(cisloBodky(f,v))}">
+      <span class="hint" id="sp-cislo-diela-msg" style="margin:0"></span>
+    </div>
+    <p class="hint" style="margin-top:4px">Mení aj kód diela. Ak už dielo niekde citujete, číslo radšej nemeňte.</p>`;
+}
+function wireCisloDiela(b, f, v){
+  const inp = detailPanel.querySelector("#sp-cislo-diela");
+  if(!inp) return;
+  inp.onchange = ()=>{
+    const msg = detailPanel.querySelector("#sp-cislo-diela-msg");
+    const n = parseInt(inp.value, 10);
+    if(!(n > 0)){ inp.value = cisloBodky(f,v); return; }
+    const ine = f.vyskyty.find(x=> x!==v && String(x.cislo || f.vyskyty.indexOf(x)+1)===String(n));
+    if(ine){ msg.textContent = "Číslo "+n+" už má iné dielo na tomto priečelí."; msg.style.color = "var(--survey)"; inp.value = cisloBodky(f,v); return; }
+    v.cislo = n;
+    saveVyskyt(v, f.id);
+    render();
+  };
+}
 function renderAssignMotivPanel(b, f, v){
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow" style="color:var(--survey)">Bez motívu</p>
-    <h2 class="title" style="font-size:22px">${esc(v.nazov || "bez názvu")}</h2>
+    <h2 class="title" style="font-size:22px"><span class="kod" style="margin-right:8px">${esc(cisloBodky(f,v))}</span>${esc(v.nazov || "bez názvu")}</h2>
     <div class="empty">Toto dielo zatiaľ nemá priradený motív z katalógu.</div>
+    ${cisloDielaHtml(f, v)}
     ${MOZE_UPRAVOVAT && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
       <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
@@ -1704,6 +1730,7 @@ function renderAssignMotivPanel(b, f, v){
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-v">Zmazať toto dielo</button></div>
   </div>`;
   wireAssignMotivPanel(b, f, v);
+  wireCisloDiela(b, f, v);
   wireNovyMotiv(b, f, v);
 }
 function wireAssignMotivPanel(b, f, v){
@@ -1766,7 +1793,7 @@ function renderMotivDetailPanel(m, ctx){
 
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>
-    <h2 class="title" style="font-size:22px">${esc(m.nazov || "bez názvu")}</h2>
+    <h2 class="title" style="font-size:22px">${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}</h2>
     ${m.fotoUrl
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>`
       : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
@@ -1780,6 +1807,7 @@ function renderMotivDetailPanel(m, ctx){
       ${motivyForBudova(ctx.b, m.id).map(mo=>`<option value="${esc(mo.id)}"${mo.id===m.id?" selected":""}>${esc(motivLabel(mo))}</option>`).join("")}
     </select>
     <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne dielo k inému motívu v katalógu.</p>
+    ${cisloDielaHtml(ctx.f, ctx.v)}
     ` : ""}
     <input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>
     <div class="row">
@@ -1798,7 +1826,7 @@ function renderMotivDetailPanel(m, ctx){
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>
     ` : ""}
 
-    <h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
+    ${ctx ? "" : `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
     <p class="hint" style="margin-top:0">${st.budov} domov · ${st.priecelia} priečelí</p>
     ${vyskyty.length ? `<ul class="list">${vyskyty.map(({b,f,v})=>{
         return `<li><button class="fitem" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">
@@ -1806,9 +1834,10 @@ function renderMotivDetailPanel(m, ctx){
           <span class="fdir">${esc(b.kod||b.id)} / ${esc(facadeLabel(b,f))}</span>
         </button></li>`;
       }).join("")}</ul>`
-      : `<div class="empty">Tento motív zatiaľ nemá zaznamenané žiadne dielo.</div>`}
+      : `<div class="empty">Tento motív zatiaľ nemá zaznamenané žiadne dielo.</div>`}`}
   </div>`;
   wireMotivDetailPanel(m, ctx);
+  if(ctx) wireCisloDiela(ctx.b, ctx.f, ctx.v);
 }
 function wireMotivDetailPanel(m, ctx){
   const reassignSel = detailPanel.querySelector("#sp-vyskyt-reassign-motiv");
