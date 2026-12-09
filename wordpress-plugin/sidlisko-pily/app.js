@@ -560,6 +560,12 @@ async function boot(){
     return;
   }
   map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "bottom-right");
+  // podklad Mapbox Standard: body záujmu (obchody, reštaurácie…) vždy skryté,
+  // nezávisle od toho, či je štýl v Studiu zverejnený
+  map.on("style.load", ()=>{
+    try{ if(map.setConfigProperty) map.setConfigProperty("basemap", "showPointOfInterestLabels", false); }
+    catch(err){ console.warn("Nastavenie podkladu zlyhalo:", err); }
+  });
 
   map.on("load", ()=>{
   if(fitBounds) map.fitBounds(fitBounds, {padding:60, duration:0});
