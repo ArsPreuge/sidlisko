@@ -246,3 +246,14 @@
   .sidlisko-pily-app.has-mid main{grid-template-columns:1fr;grid-template-rows:52vh auto auto}
   .sidlisko-pily-app.has-mid.has-detail main{grid-template-columns:1fr;grid-template-rows:52vh auto auto auto}
 }
+/* téma webu (Elementor) prefarbuje tlačidlá pri prechode myšou a pri kliknutí – vrátiť náš vzhľad */
+.sidlisko-pily-app .tool:hover,
+.sidlisko-pily-app .tool:focus,
+.sidlisko-pily-app .tool:active{background:var(--paper) !important;color:var(--ink) !important;border-color:var(--ink) !important;box-shadow:none !important;outline:none !important}
+.sidlisko-pily-app .tool[aria-pressed="true"],
+.sidlisko-pily-app .tool[aria-pressed="true"]:hover,
+.sidlisko-pily-app .tool[aria-pressed="true"]:focus,
+.sidlisko-pily-app .tool[aria-pressed="true"]:active{background:var(--ink) !important;color:var(--paper) !important;border-color:var(--ink) !important}
+.sidlisko-pily-app .tool:focus-visible{outline:2px solid var(--ink) !important;outline-offset:2px}
+.sidlisko-pily-app .fitem:hover,.sidlisko-pily-app .fitem:focus,.sidlisko-pily-app .fitem:active{background:none !important;color:inherit !important;box-shadow:none !important;outline:none}
+.sidlisko-pily-app .detail-close:focus,.sidlisko-pily-app .detail-close:active{background:var(--paper) !important;outline:none !important}
