@@ -627,7 +627,7 @@ async function boot(){
   const mdi = location.hash.match(/^#\/diela\/([^/]+)/);
   const ml = location.hash.match(/^#\/(budovy|umelci|motivy|diela)$/);
   const mbu = location.hash.match(/^#\/budova\/([^/]+)\/umelec\/([^/]+)/);
-  const m = location.hash.match(/^#\/budova\/([^/]+)(?:\/prieceli\/([^/]+)(?:\/motiv\/([^/]+))?)?/);
+  const m = location.hash.match(/^#\/budova\/([^/]+)(?:\/prieceli\/([^/]+))?(?:\/motiv\/([^/]+))?/);
   if(mml) goMotivDetail(mml[1]);
   else if(mm) goMotiv(mm[1]);
   else if(muc){ goList("umelci"); goUmelec(muc[1]); }
@@ -636,6 +636,7 @@ async function boot(){
   else if(mbu){ go(mbu[1], null, null, {noFit:true}); goUmelec(mbu[2]); }
   else if(ml) goList(ml[1]);
   else if(m && m[2] && m[3]) goPrieceliaMotiv(m[1], m[2], m[3]);
+  else if(m && m[3]){ go(m[1], null, null); goBudovaMotiv(m[1], m[3]); }
   else if(m) go(m[1], m[2]||null, null, {noFit:true});
   });
 }
@@ -755,6 +756,15 @@ function goPrieceliaMotiv(budovaId, prieceleId, motivId){
     if(motivId) h += "/motiv/"+motivId;
     location.hash = h;
   }catch(_){}
+  if(map && map.isStyleLoaded()) refreshMapSelection();
+  render();
+}
+// motív v rámci domu: detail sa vysunie v druhom stĺpci vedľa záložky Motívy
+function goBudovaMotiv(budovaId, motivId){
+  if(motivId !== S.route.motiv){ S.motivDetailEdit = false; const d=document.getElementById("sp-detail"); if(d) d.scrollTop=0; }
+  S.budovaTab = "motivy";
+  S.route = {budova:budovaId, priecelie:null, vyskyt:null, umelec:null, motiv:motivId||null, list:null};
+  try{ location.hash = "#/budova/"+budovaId + (motivId ? "/motiv/"+motivId : ""); }catch(_){}
   if(map && map.isStyleLoaded()) refreshMapSelection();
   render();
 }
@@ -896,6 +906,7 @@ window.addEventListener("keydown", e=>{
 function addDetailCloseButton(){
   if(!appRoot.classList.contains("has-detail")) return;
   if(appRoot.classList.contains("has-mid")) return; // karta diela sa zatvára opätovným klikom na dielo
+  if(S.route.budova && S.route.motiv && !S.route.priecelie) return; // motív v dome: zatvára sa opätovným klikom
   const btn = document.createElement("button");
   btn.className = "detail-close"; btn.type = "button";
   btn.title = "Zavrieť"; btn.setAttribute("aria-label", "Zavrieť");
@@ -984,10 +995,11 @@ window.addEventListener("hashchange", ()=>{
     }
     return;
   }
-  const m = location.hash.match(/^#\/budova\/([^/]+)(?:\/prieceli\/([^/]+)(?:\/motiv\/([^/]+))?)?/);
+  const m = location.hash.match(/^#\/budova\/([^/]+)(?:\/prieceli\/([^/]+))?(?:\/motiv\/([^/]+))?/);
   const want = m ? {budova:m[1], priecelie:m[2]||null, vyskyt:null, motiv:m[3]||null, umelec:null, list:null} : {budova:null, priecelie:null, vyskyt:null, motiv:null, umelec:null, list:null};
   if(want.budova!==S.route.budova || want.priecelie!==S.route.priecelie || want.motiv!==S.route.motiv || S.route.umelec || S.route.list){
     if(want.budova !== S.route.budova){ S.budovaTab = "zakladne"; S.budovaEdit = false; }
+    if(want.motiv && !want.priecelie) S.budovaTab = "motivy";
     S.route = want; if(map && map.isStyleLoaded()) refreshMapSelection(); render();
   }
 });
@@ -1045,7 +1057,13 @@ function render(){
       const f = b.priecelia.find(x=>x.id===S.route.priecelie);
       if(!f){
         const u = S.route.umelec ? DATA.umelci.find(x=>x.id===S.route.umelec) : null;
-        if(u){
+        const mb = S.route.motiv ? DATA.motivy.find(x=>x.id===S.route.motiv) : null;
+        if(mb){
+          appRoot.classList.add("has-detail");
+          S.budovaTab = "motivy";
+          renderBudova(b);
+          renderMotivDetailPanel(mb, null, b);
+        } else if(u){
           appRoot.classList.add("has-detail");
           renderBudova(b);
           renderUmelecDetailPanel(u);
@@ -1582,7 +1600,7 @@ function renderBudova(b){
     <h3 class="sec">Motívy na budove <span class="kod">${groupedBKeys.length}</span></h3>
     ${(groupedBKeys.length || standaloneB.length) ? `<ul class="list">${groupedBKeys.map(mid=>{
         const m = DATA.motivy.find(x=>x.id===mid);
-        return `<li><button class="fitem" data-mid="${esc(mid)}">
+        return `<li><button class="fitem${mid===S.route.motiv && !S.route.priecelie ? " is-active" : ""}" data-mid="${esc(mid)}">
           <span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m?m.farba:'#8d939a')}"></span>${esc(m ? motivLabel(m) : "neznámy motív")}</span>
           <span class="fdir">${pocetDiel(groupedB[mid])} na dome</span>
         </button></li>`;
@@ -1609,6 +1627,11 @@ function renderBudova(b){
   </div>`;
   wire(b);
   if(tab==="priecelia") wirePrieceliaListHover();
+  if(tab==="motivy") panel.querySelectorAll(".list .fitem[data-mid]").forEach(el=>{
+    el.onclick = ()=> (S.route.motiv===el.dataset.mid && !S.route.priecelie)
+      ? go(b.id, null, null, {noFit:true})   // opätovný klik zavrie stĺpec
+      : goBudovaMotiv(b.id, el.dataset.mid);
+  });
 }
 function wirePrieceliaListHover(){
   panel.querySelectorAll(".fitem[data-f]:not([data-v])").forEach(el=>{
@@ -1935,13 +1958,13 @@ function wireDieloDetailPanel(b, f, v){
     render();
   };
 }
-function renderMotivDetailPanel(m, ctx){
+function renderMotivDetailPanel(m, ctx, vDome){
   const editing = !!S.motivDetailEdit;
   const u = DATA.umelci.find(x=>x.id===m.umelecId);
   const st = motivStats(m.id);
   const vyskyty = [];
   DATA.budovy.forEach(b=> b.priecelia.forEach(f=> f.vyskyty.forEach(v=>{
-    if(v.motivId===m.id) vyskyty.push({b, f, v});
+    if(v.motivId===m.id && (!vDome || b===vDome)) vyskyty.push({b, f, v});
   })));
 
   detailPanel.innerHTML = `<div class="pad">
@@ -1957,7 +1980,7 @@ function renderMotivDetailPanel(m, ctx){
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
     ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
-    <div class="row${ctx?" edit-top":""}" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
+    <div class="row${(ctx||vDome)?" edit-top":""}" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
       <a data-motivdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
     ${editing ? `
@@ -1980,8 +2003,8 @@ function renderMotivDetailPanel(m, ctx){
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>
     ` : ""}
 
-    ${ctx ? "" : `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
-    <p class="hint" style="margin-top:0">${st.budov} domov · ${st.priecelia} priečelí</p>
+    ${ctx ? "" : vDome ? `<h3 class="sec">Diela s týmto motívom na dome ${esc(vDome.kod||vDome.id)} <span class="kod">${vyskyty.length}</span></h3>` : `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
+    <p class="hint" style="margin-top:0">${st.budov} domov · ${st.priecelia} priečelí</p>`}${ctx ? "" : `
     ${vyskyty.length ? `<ul class="list">${vyskyty.map(({b,f,v})=>{
         return `<li><button class="fitem" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">
           <span class="fname">${esc(dieloKodPlny(b,f,v))}</span>
