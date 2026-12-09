@@ -499,9 +499,9 @@ function renderZateplenieLegend(){
     if(z.skupina !== skupina){
       if(skupina !== null) html += `</ul>`;
       skupina = z.skupina;
-      html += `<div class="g">${esc(skupina)}</div><ul>`;
+      html += (skupina ? `<div class="g">${esc(skupina)}</div>` : "") + `<ul>`;
     }
-    const text = z.hodnota.replace(/^(v procese|nezateplené): /, "");
+    const text = z.hodnota.replace(/^v procese: /, "").replace(/^nezateplené: /, "nezateplené – ");
     html += item(z.farba, text, pocet(z.hodnota));
   });
   html += `</ul>`;
@@ -1101,11 +1101,11 @@ function umelecSelectRow(label, val, path){
 // Stav zateplenia domu: hodnota v databáze + farba domu na mape a v legende.
 // Domy „v procese“ majú odtiene od žltej po tmavočervenú podľa štádia.
 const ZATEPLENIE_STAVY = [
-  {hodnota:"zateplené",                               farba:"#14161a", skupina:"Zateplené"},
-  {hodnota:"čiastočne zateplené",                     farba:"#8e5bb5", skupina:"Zateplené"},
-  {hodnota:"nezateplené",                             farba:"#3f9a5a", skupina:"Nezateplené"},
-  {hodnota:"nezateplené: 1 úvaha",                    farba:"#f2c230", skupina:"Nezateplené"},
-  {hodnota:"nezateplené: 2 projekt",                  farba:"#f7a94b", skupina:"Nezateplené"},
+  {hodnota:"zateplené",                               farba:"#14161a", skupina:""},
+  {hodnota:"čiastočne zateplené",                     farba:"#8e5bb5", skupina:""},
+  {hodnota:"nezateplené",                             farba:"#3f9a5a", skupina:""},
+  {hodnota:"nezateplené: 1 úvaha",                    farba:"#f2c230", skupina:""},
+  {hodnota:"nezateplené: 2 projekt",                  farba:"#f7a94b", skupina:""},
   {hodnota:"v procese: 3 schválenie obnovy a úveru",  farba:"#e9781f", skupina:"V procese zateplenia"},
   {hodnota:"v procese: 4 povoľovanie a úver",         farba:"#d0342c", skupina:"V procese zateplenia"},
   {hodnota:"v procese: 5 realizácia",                 farba:"#7f1d1d", skupina:"V procese zateplenia"}
