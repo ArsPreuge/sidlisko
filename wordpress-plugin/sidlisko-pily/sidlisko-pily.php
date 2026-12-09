@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Sídlisko Píly – pasport budov
  * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, dáta v Supabase) cez shortcode [sidlisko_pily].
- * Version: 2.55.1
+ * Version: 2.55.2
  * Author: Ars Preuge
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SIDLISKO_PILY_VERSION', '2.55.1');
+define('SIDLISKO_PILY_VERSION', '2.55.2');
 
 /**
  * Je aktuálna stránka stránkou pasportu (obsahuje shortcode [sidlisko_pily])?
@@ -77,7 +77,7 @@ function sidlisko_pily_shortcode() {
     ?>
     <div class="sidlisko-pily-app">
       <header>
-        <h1><a href="https://www.novesidlisko.sk/nkp">Sídlisko Píly</a></h1>
+        <h1><a href="https://www.novesidlisko.sk/pasport">Sídlisko Píly</a></h1>
         <span class="sub">pasport budov a umeleckých diel</span>
         <span class="spacer"></span>
         <button class="tool" data-tab="umelci" aria-pressed="false">Umelci</button>
