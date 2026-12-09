@@ -1229,11 +1229,10 @@ function renderBudovyList(){
     <h2 class="title">Budovy <span class="kod">${n}</span></h2>
     ${n ? `<ul class="list">${DATA.budovy.map(b=>{
         const kod = b.kod || b.id;
-        const extra = b.nazov || b.adresa || "";
         const s = budovaStats(b);
         return `<li><button class="fitem" data-b="${b.id}">
         <span class="fname">${esc(kod)}</span>
-        <span class="fdir">${extra?esc(extra)+" · ":""}${s.priecelia} priečelí · ${s.motivov} motívov · ${s.diel} diel</span>
+        <span class="fdir">${s.motivov} motívov · ${s.diel} diel</span>
       </button></li>`;
       }).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne domy.</div>`}
   </div>`;
