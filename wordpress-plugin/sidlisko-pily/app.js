@@ -431,7 +431,7 @@ function buildingsFC(){
     type:"FeatureCollection",
     features: DATA.budovy.map(b=>({
       type:"Feature",
-      properties:{ id:b.id, kod:b.kod, farba: ZATEPLENIE_ZOBRAZIT ? zateplenieFarba(b.zateplenie) : "#14161a" },
+      properties:{ id:b.id, kod:b.kod, farba: ZATEPLENIE_ZOBRAZIT ? zateplenieFarba(b.zateplenie) : ETAPY_ZOBRAZIT ? etapaFarba(b.etapa) : "#14161a" },
       geometry:{ type:"Polygon", coordinates:[[...b.poly, b.poly[0]]] }
     }))
   };
@@ -501,7 +501,7 @@ async function boot(){
   map.addSource("facades", {type:"geojson", data:facadesFC()});
 
   map.addLayer({id:"buildings-fill", type:"fill", source:"buildings",
-    paint:{"fill-color":["get","farba"], "fill-opacity":ZATEPLENIE_ZOBRAZIT ? 0.75 : 0.55}});
+    paint:{"fill-color":["get","farba"], "fill-opacity":(ZATEPLENIE_ZOBRAZIT||ETAPY_ZOBRAZIT) ? 0.75 : 0.55}});
   map.addLayer({id:"buildings-line", type:"line", source:"buildings",
     paint:{"line-color":"#14161a", "line-width":1}});
   map.addLayer({id:"buildings-active-fill", type:"fill", source:"buildings",
@@ -586,12 +586,14 @@ wireTabs();
 
 function refreshBuildingColors(){
   if(map && map.getSource("buildings")) map.getSource("buildings").setData(buildingsFC());
-  if(map && map.getLayer && map.getLayer("buildings-fill")) map.setPaintProperty("buildings-fill", "fill-opacity", ZATEPLENIE_ZOBRAZIT ? 0.75 : 0.55);
+  if(map && map.getLayer && map.getLayer("buildings-fill")) map.setPaintProperty("buildings-fill", "fill-opacity", (ZATEPLENIE_ZOBRAZIT||ETAPY_ZOBRAZIT) ? 0.75 : 0.55);
   renderZateplenieLegend();
 }
 // Legenda farieb domov podľa stavu zateplenia (v ľavom hornom rohu mapy).
 // Prepínač „Zateplenie“: vypnutý = všetky domy čierne a legenda skrytá.
 let ZATEPLENIE_ZOBRAZIT = false;
+// Prepínač „Etapy“: domy podľa etapy výstavby (vylučuje sa so Zateplením).
+let ETAPY_ZOBRAZIT = false;
 function renderZateplenieLegend(){
   const viewport = document.getElementById("sp-viewport");
   if(!viewport) return;
@@ -605,10 +607,22 @@ function renderZateplenieLegend(){
   const pocet = h => DATA.budovy.filter(b=>b.zateplenie===h).length;
   const neznamych = DATA.budovy.filter(b=>!ZATEPLENIE_MOZNOSTI.includes(b.zateplenie)).length;
   const item = (farba, text, n) => `<li><span class="sw" style="background:${farba}"></span>${esc(text)} <span class="n">${n}</span></li>`;
+  const etapyToggle = `<label class="zat-toggle" style="margin-top:6px"><input type="checkbox" data-etapy-toggle${ETAPY_ZOBRAZIT?" checked":""}><span class="track"></span>Etapy</label>`;
+  const hotovo = ()=>{
+    el.querySelector("[data-zat-toggle]").onchange = zateplenieToggle;
+    el.querySelector("[data-etapy-toggle]").onchange = etapyToggle_;
+  };
   let html = `<label class="zat-toggle"><input type="checkbox" data-zat-toggle${ZATEPLENIE_ZOBRAZIT?" checked":""}><span class="track"></span>Zateplenie</label>`;
   if(!ZATEPLENIE_ZOBRAZIT){
+    html += etapyToggle;
+    if(ETAPY_ZOBRAZIT){
+      const bezEtapy = DATA.budovy.filter(b=>!etapaCislo(b.etapa)).length;
+      html += `<div class="items"><ul>${ETAPY.map(e=>item(e.farba, e.hodnota, DATA.budovy.filter(b=>etapaCislo(b.etapa)===e.cislo).length)).join("")}</ul>`;
+      if(bezEtapy) html += `<ul>${item(ETAPA_NEZNAMA_FARBA, "nezistené", bezEtapy)}</ul>`;
+      html += `</div>`;
+    }
     el.innerHTML = html;
-    el.querySelector("[data-zat-toggle]").onchange = zateplenieToggle;
+    hotovo();
     return;
   }
   let skupina = null;
@@ -624,12 +638,18 @@ function renderZateplenieLegend(){
   });
   html += `</ul>`;
   if(neznamych) html += `<ul>${item(ZATEPLENIE_NEZNAME_FARBA, "nezistené", neznamych)}</ul>`;
-  html += `</div>`;
+  html += `</div>` + etapyToggle;
   el.innerHTML = html;
-  el.querySelector("[data-zat-toggle]").onchange = zateplenieToggle;
+  hotovo();
 }
 function zateplenieToggle(e){
   ZATEPLENIE_ZOBRAZIT = !!e.target.checked;
+  if(ZATEPLENIE_ZOBRAZIT) ETAPY_ZOBRAZIT = false;
+  refreshBuildingColors();
+}
+function etapyToggle_(e){
+  ETAPY_ZOBRAZIT = !!e.target.checked;
+  if(ETAPY_ZOBRAZIT) ZATEPLENIE_ZOBRAZIT = false;
   refreshBuildingColors();
 }
 function refreshMapSelection(){
@@ -1309,6 +1329,25 @@ function zateplenieFarba(hodnota){
   const z = ZATEPLENIE_STAVY.find(z=>z.hodnota===hodnota);
   return z ? z.farba : ZATEPLENIE_NEZNAME_FARBA;
 }
+// Etapy výstavby sídliska (1.–5.) – modré odtiene, aby sa nemýlili s farbami zateplenia.
+const ETAPY = [
+  {cislo:1, hodnota:"1. etapa", farba:"#8fd3e8"},
+  {cislo:2, hodnota:"2. etapa", farba:"#2fa7c4"},
+  {cislo:3, hodnota:"3. etapa", farba:"#2f6fd0"},
+  {cislo:4, hodnota:"4. etapa", farba:"#5a3fb8"},
+  {cislo:5, hodnota:"5. etapa", farba:"#1c2463"}
+];
+const ETAPA_NEZNAMA_FARBA = "#9a9fa6";
+function etapaCislo(hodnota){
+  const t = String(hodnota||"").trim().toUpperCase();
+  const m = t.match(/^(\d)/); if(m) return +m[1] >= 1 && +m[1] <= 5 ? +m[1] : 0;
+  const rim = {"I":1,"II":2,"III":3,"IV":4,"V":5}; const r = t.match(/^(IV|V|I{1,3})\b/);
+  return r ? rim[r[1]] : 0;
+}
+function etapaFarba(hodnota){
+  const e = ETAPY.find(e=>e.cislo===etapaCislo(hodnota));
+  return e ? e.farba : ETAPA_NEZNAMA_FARBA;
+}
 function selectRow(label, val, path, options){
   return `<tr><th>${esc(label)}</th><td><select class="in" data-path="${path}">
     <option value=""${!val?" selected":""}>— nevybrané —</option>
@@ -1371,7 +1410,7 @@ function renderBudova(b){
       ${fieldRow("Pôvodné označenie", b.oznacenie, "oznacenie")}
       ${fieldRow("Adresa", b.adresa, "adresa")}
       ${fieldRow("Rok výstavby", b.rok, "rok")}
-      ${fieldRow("Etapa výstavby", b.etapa, "etapa")}
+      ${selectRow("Etapa výstavby", etapaCislo(b.etapa) ? etapaCislo(b.etapa)+". etapa" : "", "etapa", ETAPY.map(e=>e.hodnota))}
       ${fieldRow("Typ objektu", b.typ, "typ")}
       ${selectRow("Zateplenie", b.zateplenie, "zateplenie", ZATEPLENIE_MOZNOSTI)}
       ${umelecSelectRow("Umelec", b.umelecId, "umelecId")}
@@ -1384,7 +1423,7 @@ function renderBudova(b){
       ${viewRow("Pôvodné označenie", esc(b.oznacenie))}
       ${viewRow("Adresa", esc(b.adresa))}
       ${viewRow("Rok výstavby", esc(b.rok))}
-      ${viewRow("Etapa výstavby", esc(b.etapa))}
+      ${viewRow("Etapa výstavby", b.etapa ? (etapaCislo(b.etapa) ? `<span class="zat-sw" style="background:${etapaFarba(b.etapa)}"></span>` : "")+esc(b.etapa) : "")}
       ${viewRow("Typ objektu", esc(b.typ))}
       ${viewRow("Zateplenie", b.zateplenie ? `<span class="zat-sw" style="background:${zateplenieFarba(b.zateplenie)}"></span>${esc(b.zateplenie)}` : "")}
       ${viewRow("Umelec", umelecView)}
@@ -2183,7 +2222,7 @@ function wire(b, f, v, root){
   panel.querySelectorAll("[data-path]").forEach(el=>{
     el.oninput = ()=>{
       b[el.dataset.path] = el.value; saveBudovaDebounced(b.id, b);
-      if(el.dataset.path === "zateplenie") refreshBuildingColors();
+      if(el.dataset.path === "zateplenie" || el.dataset.path === "etapa") refreshBuildingColors();
     };
   });
   panel.querySelectorAll("[data-fpath]").forEach(el=>{
