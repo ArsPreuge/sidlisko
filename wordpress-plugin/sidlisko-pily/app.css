@@ -228,3 +228,6 @@
 .sidlisko-pily-app .icon-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .sidlisko-pily-app .icon-btn:hover{color:var(--survey);border-color:var(--survey)}
 .sidlisko-pily-app .icon-btn[aria-pressed="true"]:hover{color:var(--paper)}
+
+/* Motívy nemajú farbu – farebné bodky pri motívoch sa nezobrazujú */
+.sidlisko-pily-app .mchip{display:none}

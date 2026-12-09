@@ -1130,7 +1130,6 @@ function renderMotivyList(){
   const motivItemEdit = m => `<li style="display:block">
     <div class="row" style="margin:0;align-items:center;flex-wrap:nowrap">
       <span class="kod" style="flex:0 0 auto">${esc(motivKod(m))}</span>
-      <input type="color" class="in" style="flex:0 0 40px;padding:2px" data-mid="${esc(m.id)}" data-mfield="farba" value="${esc(m.farba)}">
       <input class="in" style="flex:1;min-width:60px" data-mid="${esc(m.id)}" data-mfield="nazov" value="${esc(m.nazov)}" placeholder="názov motívu">
       <select class="in" style="flex:0 1 140px" data-mid="${esc(m.id)}" data-mfield="umelecId">
         <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
@@ -1174,7 +1173,6 @@ function renderMotivyList(){
     <h3 class="sec">Pridať motív</h3>
     <div class="row">
       <input class="in" id="sp-new-motiv-name" style="flex:1;min-width:140px" placeholder="nový motív…">
-      <input type="color" class="in" id="sp-new-motiv-color" style="flex:0 0 40px;padding:2px" value="#8d939a">
       <button class="btn ghost" id="sp-new-motiv-add">+ Pridať motív</button>
     </div>` : ""}
   </div>`;
@@ -1214,7 +1212,7 @@ function wireMotivyList(){
     const colorInput = panel.querySelector("#sp-new-motiv-color");
     const nazov = (nameInput.value||"").trim();
     if(!nazov){ nameInput.focus(); return; }
-    const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov, farba: colorInput.value||"#8d939a", popis:"", umelecId:"", cislo: dalsieCisloMotivu("") };
+    const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov, farba: "#8d939a", popis:"", umelecId:"", cislo: dalsieCisloMotivu("") };
     DATA.motivy.push(m);
     saveMotiv(m);
     render();
@@ -1441,9 +1439,9 @@ function photoBlock(f, activeVyskytId, addingMode){
   }
   const dots = f.vyskyty.map((v,i)=>{
     const m = DATA.motivy.find(x=>x.id===v.motivId);
-    const farba = m ? m.farba : "#8d939a";
+    const farba = "#14161a"; // všetky bodky rovnakou farbou
     const cls = v.id===activeVyskytId ? " is-active" : "";
-    return `<button type="button" class="vmark${cls}" style="left:${(v.x*100).toFixed(3)}%;top:${(v.y*100).toFixed(3)}%;--mc:${esc(farba)}" data-v="${esc(v.id)}" title="${esc(m?m.nazov:'bez motívu')} · #${i+1}">${i+1}</button>`;
+    return `<button type="button" class="vmark${cls}" style="left:${(v.x*100).toFixed(3)}%;top:${(v.y*100).toFixed(3)}%;--mc:${esc(farba)}" data-v="${esc(v.id)}" title="${esc(m?m.nazov:'bez motívu')} · ${esc(String(v.cislo||i+1))}">${v.cislo||i+1}</button>`;
   }).join("");
   return `<div class="photo-wrap${addingMode?" adding":""}" id="sp-photo">
     <img src="${esc(f.fotoUrl)}" alt="Fotografia priečelia" draggable="false">
@@ -1500,7 +1498,6 @@ function renderPriecelie(b, f, activeVid){
     <details class="nm"${DATA.motivy.length ? "" : " open"}><summary class="hint" style="cursor:pointer">+ nový motív</summary>
       <div class="row">
         <input class="in" id="sp-am-nazov" style="flex:1;min-width:120px" placeholder="názov motívu">
-        <input type="color" class="in" id="sp-am-farba" style="flex:0 0 40px;padding:2px" value="#8d939a" title="farba bodky">
       </div>
       <div class="row">
         <select class="in" id="sp-am-umelec" style="flex:1">
@@ -1557,7 +1554,7 @@ function wirePriecelie(b, f){
     if(!nazov){ inp.focus(); return; }
     const umelecId = panel.querySelector("#sp-am-umelec").value || "";
     const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov,
-      farba: panel.querySelector("#sp-am-farba").value || "#8d939a", popis:"", umelecId, fotoUrl:"",
+      farba: "#8d939a", popis:"", umelecId, fotoUrl:"",
       cislo: dalsieCisloMotivu(umelecId) };
     DATA.motivy.push(m);
     saveMotiv(m);
@@ -1628,7 +1625,6 @@ function novyMotivFormHtml(b){
   return `<h3 class="sec">Nový motív</h3>
     <div class="row" style="margin-top:0">
       <input class="in" id="sp-nm-nazov" style="flex:1;min-width:140px" placeholder="názov motívu, napr. Oberanie ovocia">
-      <input type="color" class="in" id="sp-nm-farba" style="flex:0 0 40px;padding:2px" value="#8d939a" title="farba bodky na fotke">
     </div>
     <div class="row">
       <select class="in" id="sp-nm-umelec" style="flex:1">
@@ -1647,7 +1643,7 @@ function wireNovyMotiv(b, f, v){
     const nazov = (inp.value||"").trim();
     if(!nazov){ inp.focus(); return; }
     const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov,
-      farba: detailPanel.querySelector("#sp-nm-farba").value || "#8d939a", popis:"",
+      farba: "#8d939a", popis:"",
       umelecId: detailPanel.querySelector("#sp-nm-umelec").value || "", fotoUrl:"" };
     m.cislo = dalsieCisloMotivu(m.umelecId);
     DATA.motivy.push(m);
@@ -1760,7 +1756,6 @@ function renderMotivDetailPanel(m, ctx){
     <h3 class="sec">Názov</h3>
     <input class="in" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu">
     <h3 class="sec">Farba</h3>
-    <input type="color" class="in" id="sp-motivdetail-farba" style="flex:0 0 40px;padding:2px" value="${esc(m.farba)}">
     <h3 class="sec">Umelec</h3>
     <select class="in" id="sp-motivdetail-umelec">
       <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
@@ -1829,7 +1824,6 @@ function renderMotiv(m){
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Motív ${esc(motivKod(m))}</p>
     <div class="row" style="margin:0;align-items:center;gap:10px">
-      <input type="color" class="in" id="sp-motiv-farba" style="flex:0 0 40px;padding:2px" value="${esc(m.farba)}">
       <input class="in" id="sp-motiv-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"
         style="font-family:var(--sans);font-size:22px;text-transform:uppercase;letter-spacing:.02em;flex:1">
     </div>
