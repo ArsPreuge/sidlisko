@@ -1484,7 +1484,7 @@ function renderPriecelie(b, f, activeVid, root){
   const summary = diela.length
     ? `<ul class="list">${diela.map(v=>`
       <li><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
-        <span class="fname">${esc(vyskytTitle(v))}</span>
+        <span class="fname"><span class="kod" style="margin-right:6px">${esc(String(v.cislo || f.vyskyty.indexOf(v)+1))}</span>${esc(vyskytTitle(v))}</span>
         <span class="fdir">${esc(dieloKodPlny(b,f,v))}</span>
       </button></li>`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;
