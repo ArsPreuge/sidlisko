@@ -1083,8 +1083,8 @@ function renderPrehlad(){
     <table class="meta">
       <tr><th>Domy</th><td>${n}</td></tr>
       <tr><th>Umelci</th><td>${DATA.umelci.length}</td></tr>
-      <tr><th>Motívy v katalógu</th><td>${DATA.motivy.length}</td></tr>
-      <tr><th>Výskyty sgrafít/reliéfov</th><td>${totalVyskytov}</td></tr>
+      <tr><th>Motívy</th><td>${DATA.motivy.length}</td></tr>
+      <tr><th>Diela</th><td>${totalVyskytov}</td></tr>
     </table>
   </div>`;
   wire();
