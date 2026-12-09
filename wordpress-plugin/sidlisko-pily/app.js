@@ -437,7 +437,7 @@ function spojStrany(b, k){
     const [ponechat, zrusit] = (B.vyskyty.length > A.vyskyty.length || (B.vyskyty.length===A.vyskyty.length && (B.cislo||99) < (A.cislo||99))) ? [B, A] : [A, B];
     const lbl = f => "P" + (f.cislo || "?");
     let otazka = `Spojiť ${lbl(ponechat)} a ${lbl(zrusit)} do jedného priečelia ${lbl(ponechat)}?`;
-    if(zrusit.vyskyty.length) otazka += `\n\n${zrusit.vyskyty.length} diel z ${lbl(zrusit)} sa presunie pod ${lbl(ponechat)} a dostanú nové čísla.` + (zrusit.fotoUrl && ponechat.fotoUrl ? ` Ich body sú zakreslené na fotke ${lbl(zrusit)}, preto ich na fotke ${lbl(ponechat)} skontroluj.` : "");
+    if(zrusit.vyskyty.length) otazka += `\n\n${pDiel(zrusit.vyskyty.length)} z ${lbl(zrusit)} sa presunie pod ${lbl(ponechat)} a dostanú nové čísla.` + (zrusit.fotoUrl && ponechat.fotoUrl ? ` Ich body sú zakreslené na fotke ${lbl(zrusit)}, preto ich na fotke ${lbl(ponechat)} skontroluj.` : "");
     if(!confirm(otazka)) return;
     if(!ponechat.fotoUrl && zrusit.fotoUrl) ponechat.fotoUrl = zrusit.fotoUrl;
     ["nazov","popis","vyzdoba","autor","rok","stav"].forEach(k2=>{ if(!ponechat[k2] && zrusit[k2]) ponechat[k2] = zrusit[k2]; });
@@ -464,6 +464,12 @@ function bboxLL(poly){
   const lngs=poly.map(p=>p[0]), lats=poly.map(p=>p[1]);
   return [[Math.min(...lngs),Math.min(...lats)],[Math.max(...lngs),Math.max(...lats)]];
 }
+// skloňovanie počtov: 1 motív, 2–4 motívy, 0 a 5+ motívov
+function pocet(n, tvary){ n = +n||0; return n + " " + (n===1 ? tvary[0] : (n>=2 && n<=4) ? tvary[1] : tvary[2]); }
+const pMotivov = n => pocet(n, ["motív","motívy","motívov"]);
+const pDiel = n => pocet(n, ["dielo","diela","diel"]);
+const pPriecelia = n => pocet(n, ["priečelie","priečelia","priečelí"]);
+const pDomov = n => pocet(n, ["dom","domy","domov"]);
 const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 /* =========================================================================
@@ -1233,7 +1239,7 @@ function renderBudovyList(){
         const adresa = b.adresa || b.nazov || "";
         return `<li><button class="fitem" data-b="${b.id}">
         <span class="fname fname-budova">${esc(kod)}${adresa ? `<span class="fadresa">${esc(adresa)}</span>` : ""}</span>
-        <span class="fdir">${s.motivov} motívov · ${s.diel} diel</span>
+        <span class="fdir">${pMotivov(s.motivov)} · ${pDiel(s.diel)}</span>
       </button></li>`;
       }).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne domy.</div>`}
   </div>`;
@@ -1251,7 +1257,7 @@ function renderUmelciList(){
     ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.map(u=>`
       <li><button class="fitem" data-u="${esc(u.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
-        <span class="fdir">${motivyByUmelec(u.id).length} motívov · ${budovyByUmelec(u.id).length} domov</span>
+        <span class="fdir">${pMotivov(motivyByUmelec(u.id).length)} · ${pDomov(budovyByUmelec(u.id).length)}</span>
       </button></li>`).join("")}</ul>` : `<div class="empty">Zatiaľ žiadni umelci. Pridaj prvého nižšie.</div>`}
     ${editing ? `
     <div class="row">
@@ -1332,10 +1338,10 @@ function renderMotivyList(){
 
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Katalóg</p>
-    <h2 class="title">Motívy sgrafít <span class="kod">${totalVyskytov} diel</span></h2>
+    <h2 class="title">Motívy sgrafít <span class="kod">${pDiel(totalVyskytov)}</span></h2>
     ${editToggle}
     ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${MOZE_UPRAVOVAT ? " Pridaj prvý nižšie." : ""}</div>`}
-    ${bezMotivu ? `<p class="hint">${bezMotivu}× dielo zatiaľ bez priradeného motívu.</p>` : ""}
+    ${bezMotivu ? `<p class="hint">${pDiel(bezMotivu)} zatiaľ bez priradeného motívu.</p>` : ""}
     ${MOZE_UPRAVOVAT ? `
     <h3 class="sec">Pridať motív</h3>
     <div class="row">
@@ -1580,13 +1586,13 @@ function renderBudova(b){
     ${nastroj==="spojit" ? `<p class="hint" style="margin-top:0">Klikni na bod (krúžok) medzi dvoma stranami, ktoré chceš spojiť do jednej.</p>` : ""}` : "";
   const prieceliaTab = `
     ${nastrojeHtml}
-    ${miniPlan(b, S.route.priecelie || null, nastroj ? "" : `${bs.motivov} motívov<br>${bs.diel} diel`, nastroj)}
+    ${miniPlan(b, S.route.priecelie || null, nastroj ? "" : `${pMotivov(bs.motivov)}<br>${pDiel(bs.diel)}`, nastroj)}
     ${b.priecelia.length ? `<ul class="list">${b.priecelia.map((f,i)=>{
         const fs = facadeStats(f);
         const label = f.nazov || (SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer]+" priečelie" : "priečelie");
         return `<li><button class="fitem${f.id===S.route.priecelie?" is-active":""}" data-b="${b.id}" data-f="${f.id}">
         <span class="fname"><span class="kod" style="margin-right:6px">P${f.cislo||"?"}</span>${esc(label)}${f.unresolved?' <span style="color:var(--survey)">· nepriradené k strane domu</span>':""}</span>
-        <span class="fdir">${fs.motivov} motívov · ${fs.diel} diel</span>
+        <span class="fdir">${pMotivov(fs.motivov)} · ${pDiel(fs.diel)}</span>
       </button></li>`;
       }).join("")}</ul>`
       : `<div class="empty">Zatiaľ žiadne priečelie nie je určené. Klikni na stranu domu v mape alebo v pôdoryse vyššie.</div>`}`;
@@ -1600,7 +1606,7 @@ function renderBudova(b){
   // motívy zoradené podľa čísla (číslo umelca, potom číslo motívu: 2.1, 2.2, 2.10 …)
   const motivPoradie = id => { const m = DATA.motivy.find(x=>x.id===id); return m ? [umelecCislo(m.umelecId), +m.cislo||9999] : [9999, 9999]; };
   const groupedBKeys = Object.keys(groupedB).sort((x,y)=>{ const a1=motivPoradie(x), b1=motivPoradie(y); return a1[0]-b1[0] || a1[1]-b1[1]; });
-  const pocetDiel = n => n===1 ? "1 dielo" : (n>=2 && n<=4 ? n+" diela" : n+" diel");
+  const pocetDiel = pDiel;
   const motivyTab = `
     <h3 class="sec">Motívy na budove <span class="kod">${groupedBKeys.length}</span></h3>
     ${(groupedBKeys.length || standaloneB.length) ? `<ul class="list">${groupedBKeys.map(mid=>{
@@ -2009,7 +2015,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
     ` : ""}
 
     ${ctx ? "" : vDome ? `<h3 class="sec">Diela s týmto motívom na dome ${esc(vDome.kod||vDome.id)} <span class="kod">${vyskyty.length}</span></h3>` : `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
-    <p class="hint" style="margin-top:0">${st.budov} domov · ${st.priecelia} priečelí</p>`}${ctx ? "" : `
+    <p class="hint" style="margin-top:0">${pDomov(st.budov)} · ${pPriecelia(st.priecelia)}</p>`}${ctx ? "" : `
     ${vyskyty.length ? `<ul class="list">${vyskyty.map(({b,f,v})=>{
         return `<li><button class="fitem" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">
           <span class="fname">${esc(dieloKodPlny(b,f,v))}</span>
@@ -2163,7 +2169,7 @@ function renderUmelec(u){
     <h3 class="sec">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m.farba)}"></span>${esc(m.nazov||"bez názvu")}</span>
-        <span class="fdir">${countsAll[m.id]||0}× na sídlisku</span></li>`).join("")}</ul>`
+        <span class="fdir">${pDiel(countsAll[m.id]||0)} na sídlisku</span></li>`).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív. Priraď ho v zozname motívov.</div>`}
 
     <h3 class="sec">Domy s jeho sgrafitami/reliéfmi <span class="kod">${budovyU.length}</span></h3>
@@ -2172,7 +2178,7 @@ function renderUmelec(u){
         const extra = b.nazov || b.adresa || "";
         return `<li><button class="fitem" data-b="${esc(b.id)}">
         <span class="fname">${esc(kod)}</span>
-        <span class="fdir">${extra?esc(extra)+" · ":""}${b.priecelia.length} priečelí</span>
+        <span class="fdir">${extra?esc(extra)+" · ":""}${pPriecelia(b.priecelia.length)}</span>
       </button></li>`;
       }).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny dom.</div>`}
@@ -2233,7 +2239,7 @@ function renderUmelecDetailPanel(u){
     <h3 class="sec">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m.farba)}"></span>${esc(m.nazov||"bez názvu")}</span>
-        <span class="fdir">${countsAll[m.id]||0}× na sídlisku</span></li>`).join("")}</ul>`
+        <span class="fdir">${pDiel(countsAll[m.id]||0)} na sídlisku</span></li>`).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív. Priraď ho v zozname motívov.</div>`}
 
     <h3 class="sec">Domy s jeho sgrafitami/reliéfmi <span class="kod">${budovyU.length}</span></h3>
@@ -2242,7 +2248,7 @@ function renderUmelecDetailPanel(u){
         const extra = b.nazov || b.adresa || "";
         return `<li><button class="fitem" data-b="${esc(b.id)}">
         <span class="fname">${esc(kod)}</span>
-        <span class="fdir">${extra?esc(extra)+" · ":""}${b.priecelia.length} priečelí</span>
+        <span class="fdir">${extra?esc(extra)+" · ":""}${pPriecelia(b.priecelia.length)}</span>
       </button></li>`;
       }).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny dom.</div>`}
