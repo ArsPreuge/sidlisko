@@ -752,7 +752,7 @@ function setEditMode(on){
 function applyEditMode(){
   appRoot.classList.toggle("edit-off", !S.editMode);
   if(S.editMode) return;
-  [panel, detailPanel].forEach(root=>{
+  [panel, detailPanel, document.getElementById("sp-mid")].filter(Boolean).forEach(root=>{
     root.querySelectorAll("input, textarea, select").forEach(el=>{ if(el.type !== "file") el.disabled = true; });
   });
 }
@@ -875,8 +875,17 @@ document.addEventListener("keydown", e=>{
    PANEL
    ========================================================================= */
 const detailPanel = document.getElementById("sp-detail");
+// stredný stĺpec pre náhľad priečelia (vedľa zoznamu priečelí); detail diela sa vysunie ešte vedľa neho
+const midPanel = document.getElementById("sp-mid") || (()=>{
+  const a = document.createElement("aside"); a.id = "sp-mid";
+  detailPanel.parentNode.insertBefore(a, detailPanel);
+  return a;
+})();
 function render(){
   let handled = false;
+  const predMid = S._midPriecelie || null;
+  S._midPriecelie = null;
+  appRoot.classList.remove("has-mid");
   if(S.route.motiv && S.route.list==="motivy"){
     const m = DATA.motivy.find(x=>x.id===S.route.motiv);
     if(m){
@@ -921,20 +930,22 @@ function render(){
       else {
         const m = S.route.motiv ? DATA.motivy.find(x=>x.id===S.route.motiv) : null;
         const v = S.route.vyskyt ? f.vyskyty.find(x=>x.id===S.route.vyskyt) : null;
+        // zoznam priečelí ostane vpravo, náhľad priečelia v strednom stĺpci,
+        // detail diela/motívu (ak je vybraný) v treťom stĺpci vedľa
+        S.budovaTab = "priecelia";
+        appRoot.classList.add("has-mid");
+        S._midPriecelie = f.id;
+        renderBudova(b);
+        renderPriecelie(b, f, (v && v.id) || null, midPanel);
+        if(predMid !== f.id) midPanel.scrollTop = 0;
         if(m){
           appRoot.classList.add("has-detail");
-          renderPriecelie(b, f, S.route.vyskyt||null);
           renderMotivDetailPanel(m, v ? {b, f, v} : null);
         } else if(v){
           appRoot.classList.add("has-detail");
-          renderPriecelie(b, f, v.id);
           renderAssignMotivPanel(b, f, v);
         } else {
-          // klik na priečelie: zoznam priečelí ostane vpravo, náhľad priečelia sa vysunie vedľa
-          appRoot.classList.add("has-detail");
-          S.budovaTab = "priecelia";
-          renderBudova(b);
-          renderPriecelie(b, f, null, detailPanel);
+          appRoot.classList.remove("has-detail"); detailPanel.innerHTML="";
         }
       }
       handled = true;
@@ -956,6 +967,15 @@ function render(){
     else if(S.route.list==="motivy") renderMotivyList();
     else if(S.route.list==="diela") renderDielaList();
     else renderPrehlad();
+  }
+  if(!appRoot.classList.contains("has-mid")) midPanel.innerHTML = "";
+  else {
+    const btn = document.createElement("button");
+    btn.className = "detail-close"; btn.type = "button";
+    btn.title = "Zavrieť priečelie"; btn.setAttribute("aria-label", "Zavrieť priečelie");
+    btn.textContent = "×";
+    btn.onclick = ()=> go(S.route.budova, null, null, {noFit:true});
+    midPanel.prepend(btn);
   }
   addDetailCloseButton();
   applyEditMode();

@@ -213,6 +213,7 @@
 .sidlisko-pily-app.edit-off .edit-toggle,
 .sidlisko-pily-app.edit-off #sp-panel .btn,
 .sidlisko-pily-app.edit-off #sp-detail .btn:not(.detail-close),
+.sidlisko-pily-app.edit-off #sp-mid .btn:not(.detail-close),
 .sidlisko-pily-app.edit-off [data-pk-del]{display:none !important}
 .sidlisko-pily-app.edit-off .fedge:not(.is-facade):not(.is-active){display:none}
 .sidlisko-pily-app.edit-off .in:disabled,
@@ -234,3 +235,13 @@
 .sidlisko-pily-app .fitem.is-active .fname{color:var(--survey)}
 .sidlisko-pily-app .vmark:hover,.sidlisko-pily-app .vmark.is-hover{background:var(--survey);z-index:2}
 .sidlisko-pily-app .fitem.is-hover .fname{color:var(--survey)}
+/* tri stĺpce: mapa | detail diela | náhľad priečelia | zoznam priečelí */
+.sidlisko-pily-app #sp-mid{display:none;overflow-y:auto;background:var(--paper);padding:0 0 60px;border-left:1px solid var(--line)}
+.sidlisko-pily-app.has-mid main{grid-template-columns:2fr 1fr 1fr}
+.sidlisko-pily-app.has-mid #sp-mid{display:block;order:2}
+.sidlisko-pily-app.has-mid #sp-panel{order:3;border-left:1px solid var(--line)}
+.sidlisko-pily-app.has-mid.has-detail main{grid-template-columns:1.2fr 1fr 1fr 1fr}
+@media (max-width:900px){
+  .sidlisko-pily-app.has-mid main{grid-template-columns:1fr;grid-template-rows:52vh auto auto}
+  .sidlisko-pily-app.has-mid.has-detail main{grid-template-columns:1fr;grid-template-rows:52vh auto auto auto}
+}
