@@ -232,3 +232,5 @@
 /* Motívy nemajú farbu – farebné bodky pri motívoch sa nezobrazujú */
 .sidlisko-pily-app .mchip{display:none}
 .sidlisko-pily-app .fitem.is-active .fname{color:var(--survey)}
+.sidlisko-pily-app .vmark:hover,.sidlisko-pily-app .vmark.is-hover{background:var(--survey);z-index:2}
+.sidlisko-pily-app .fitem.is-hover .fname{color:var(--survey)}

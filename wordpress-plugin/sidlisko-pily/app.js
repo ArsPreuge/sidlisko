@@ -1443,7 +1443,7 @@ function photoBlock(f, activeVyskytId, addingMode){
     const m = DATA.motivy.find(x=>x.id===v.motivId);
     const farba = "#8d939a"; // všetky bodky rovnako sivé, vybraná je ružová (CSS)
     const cls = v.id===activeVyskytId ? " is-active" : "";
-    return `<button type="button" class="vmark${cls}" style="left:${(v.x*100).toFixed(3)}%;top:${(v.y*100).toFixed(3)}%;--mc:${esc(farba)}" data-v="${esc(v.id)}" title="${esc(m?m.nazov:'bez motívu')} · ${esc(String(v.cislo||i+1))}">${v.cislo||i+1}</button>`;
+    return `<button type="button" class="vmark${cls}" style="left:${(v.x*100).toFixed(3)}%;top:${(v.y*100).toFixed(3)}%;--mc:${esc(farba)}" data-v="${esc(v.id)}"${v.motivId?` data-vmid="${esc(v.motivId)}"`:""} title="${esc(m?m.nazov:'bez motívu')} · ${esc(String(v.cislo||i+1))}">${v.cislo||i+1}</button>`;
   }).join("");
   return `<div class="photo-wrap${addingMode?" adding":""}" id="sp-photo">
     <img src="${esc(f.fotoUrl)}" alt="Fotografia priečelia" draggable="false">
@@ -1536,6 +1536,19 @@ const IKONA = {
 };
 function wirePriecelie(b, f, root){
   const panel = root || document.getElementById("sp-panel");
+  // prechod myšou: riadok v zozname diel ↔ krúžok na fotke
+  const rows = [...panel.querySelectorAll(".list .fitem[data-mid], .list .fitem[data-v]")];
+  const dots = [...panel.querySelectorAll("#sp-photo .vmark")];
+  const zhoda = (row, dot)=> row.dataset.mid ? dot.dataset.vmid===row.dataset.mid : dot.dataset.v===row.dataset.v;
+  const zvyrazni = (row, dot, on)=>{ if(row) row.classList.toggle("is-hover", on); if(dot) dot.classList.toggle("is-hover", on); };
+  rows.forEach(row=>{
+    row.addEventListener("mouseenter", ()=> dots.forEach(d=>{ if(zhoda(row,d)) zvyrazni(null,d,true); }));
+    row.addEventListener("mouseleave", ()=> dots.forEach(d=>zvyrazni(null,d,false)));
+  });
+  dots.forEach(dot=>{
+    dot.addEventListener("mouseenter", ()=> rows.forEach(r=>{ if(zhoda(r,dot)) zvyrazni(r,null,true); }));
+    dot.addEventListener("mouseleave", ()=> rows.forEach(r=>zvyrazni(r,null,false)));
+  });
   wireUpload(panel.querySelector("#sp-btn-upload-foto"), panel.querySelector("#sp-upload-foto"), async (file)=>{
     const url = await uploadToStorage(file);
     f.fotoUrl = url;
