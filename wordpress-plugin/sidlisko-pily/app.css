@@ -257,3 +257,6 @@
 .sidlisko-pily-app .tool:focus-visible{outline:2px solid var(--ink) !important;outline-offset:2px}
 .sidlisko-pily-app .fitem:hover,.sidlisko-pily-app .fitem:focus,.sidlisko-pily-app .fitem:active{background:none !important;color:inherit !important;box-shadow:none !important;outline:none}
 .sidlisko-pily-app .detail-close:focus,.sidlisko-pily-app .detail-close:active{background:var(--paper) !important;outline:none !important}
+/* Zateplenie a Etapy: dve samostatné kolónky pod sebou */
+.sidlisko-pily-app #sp-legend.map-legend{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.sidlisko-pily-app #sp-legend .map-box{background:rgba(255,255,255,.92);border:1px solid var(--line);padding:7px 10px}

@@ -607,39 +607,36 @@ function renderZateplenieLegend(){
   const pocet = h => DATA.budovy.filter(b=>b.zateplenie===h).length;
   const neznamych = DATA.budovy.filter(b=>!ZATEPLENIE_MOZNOSTI.includes(b.zateplenie)).length;
   const item = (farba, text, n) => `<li><span class="sw" style="background:${farba}"></span>${esc(text)} <span class="n">${n}</span></li>`;
-  const etapyToggle = `<label class="zat-toggle" style="margin-top:6px"><input type="checkbox" data-etapy-toggle${ETAPY_ZOBRAZIT?" checked":""}><span class="track"></span>Etapy</label>`;
   const hotovo = ()=>{
     el.querySelector("[data-zat-toggle]").onchange = zateplenieToggle;
     el.querySelector("[data-etapy-toggle]").onchange = etapyToggle_;
   };
-  let html = `<label class="zat-toggle"><input type="checkbox" data-zat-toggle${ZATEPLENIE_ZOBRAZIT?" checked":""}><span class="track"></span>Zateplenie</label>`;
-  if(!ZATEPLENIE_ZOBRAZIT){
-    html += etapyToggle;
-    if(ETAPY_ZOBRAZIT){
-      const bezEtapy = DATA.budovy.filter(b=>!etapaCislo(b.etapa)).length;
-      html += `<div class="items"><ul>${ETAPY.map(e=>item(e.farba, e.hodnota, DATA.budovy.filter(b=>etapaCislo(b.etapa)===e.cislo).length)).join("")}</ul>`;
-      if(bezEtapy) html += `<ul>${item(ETAPA_NEZNAMA_FARBA, "nezistené", bezEtapy)}</ul>`;
-      html += `</div>`;
-    }
-    el.innerHTML = html;
-    hotovo();
-    return;
+  // dve samostatné kolónky pod sebou: Zateplenie a Etapy, každá s vlastnou legendou
+  let zat = `<label class="zat-toggle"><input type="checkbox" data-zat-toggle${ZATEPLENIE_ZOBRAZIT?" checked":""}><span class="track"></span>Zateplenie</label>`;
+  if(ZATEPLENIE_ZOBRAZIT){
+    let skupina = null;
+    zat += `<div class="items">`;
+    ZATEPLENIE_STAVY.forEach(z=>{
+      if(z.skupina !== skupina){
+        if(skupina !== null) zat += `</ul>`;
+        skupina = z.skupina;
+        zat += (skupina ? `<div class="g">${esc(skupina)}</div>` : "") + `<ul>`;
+      }
+      const text = z.hodnota.replace(/^v procese: /, "").replace(/^nezateplené: /, "nezateplené – ");
+      zat += item(z.farba, text, pocet(z.hodnota));
+    });
+    zat += `</ul>`;
+    if(neznamych) zat += `<ul>${item(ZATEPLENIE_NEZNAME_FARBA, "nezistené", neznamych)}</ul>`;
+    zat += `</div>`;
   }
-  let skupina = null;
-  html += `<div class="items">`;
-  ZATEPLENIE_STAVY.forEach(z=>{
-    if(z.skupina !== skupina){
-      if(skupina !== null) html += `</ul>`;
-      skupina = z.skupina;
-      html += (skupina ? `<div class="g">${esc(skupina)}</div>` : "") + `<ul>`;
-    }
-    const text = z.hodnota.replace(/^v procese: /, "").replace(/^nezateplené: /, "nezateplené – ");
-    html += item(z.farba, text, pocet(z.hodnota));
-  });
-  html += `</ul>`;
-  if(neznamych) html += `<ul>${item(ZATEPLENIE_NEZNAME_FARBA, "nezistené", neznamych)}</ul>`;
-  html += `</div>` + etapyToggle;
-  el.innerHTML = html;
+  let et = `<label class="zat-toggle"><input type="checkbox" data-etapy-toggle${ETAPY_ZOBRAZIT?" checked":""}><span class="track"></span>Etapy</label>`;
+  if(ETAPY_ZOBRAZIT){
+    const bezEtapy = DATA.budovy.filter(b=>!etapaCislo(b.etapa)).length;
+    et += `<div class="items"><ul>${ETAPY.map(x=>item(x.farba, x.hodnota, DATA.budovy.filter(b=>etapaCislo(b.etapa)===x.cislo).length)).join("")}</ul>`;
+    if(bezEtapy) et += `<ul>${item(ETAPA_NEZNAMA_FARBA, "nezistené", bezEtapy)}</ul>`;
+    et += `</div>`;
+  }
+  el.innerHTML = `<div class="map-box">${zat}</div><div class="map-box">${et}</div>`;
   hotovo();
 }
 function zateplenieToggle(e){
