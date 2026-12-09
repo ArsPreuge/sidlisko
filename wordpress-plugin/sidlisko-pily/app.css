@@ -215,7 +215,7 @@
 .sidlisko-pily-app.edit-off #sp-detail .btn:not(.detail-close),
 .sidlisko-pily-app.edit-off #sp-mid .btn:not(.detail-close),
 .sidlisko-pily-app.edit-off [data-pk-del]{display:none !important}
-.sidlisko-pily-app.edit-off .fedge:not(.is-facade):not(.is-active){display:none}
+.sidlisko-pily-app.map-edit-off .fedge:not(.is-facade):not(.is-active){display:none}
 .sidlisko-pily-app.edit-off .in:disabled,
 .sidlisko-pily-app.edit-off .kod-edit:disabled{
   border-color:transparent !important;background:transparent !important;color:inherit;-webkit-text-fill-color:currentColor;

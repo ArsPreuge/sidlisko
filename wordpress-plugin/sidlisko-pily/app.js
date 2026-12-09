@@ -742,16 +742,18 @@ function renderEditModeToggle(){
 function setEditMode(on){
   S.editMode = on;
   if(!on){
-    S.budovaEdit = S.priecelieEdit = S.motivyEdit = S.motivDetailEdit = S.umelciEdit = S.umelecDetailEdit = false;
-    S.addingVyskyt = null; S.reassignPriecelie = null;
+    S.reassignPriecelie = null; // prepínač ovláda len mapu (pridávanie priečelí)
   }
   hoveredEdgeIndex = null;
   if(map && map.getSource && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
   render();
 }
 function applyEditMode(){
-  appRoot.classList.toggle("edit-off", !S.editMode);
-  if(S.editMode) return;
+  // prepínač „Editovať“ ovláda len mapu (pridávanie priečelí);
+  // úpravy v paneloch má prihlásený editor dostupné stále
+  appRoot.classList.toggle("map-edit-off", !S.editMode);
+  appRoot.classList.toggle("edit-off", !MOZE_UPRAVOVAT);
+  if(MOZE_UPRAVOVAT) return;
   [panel, detailPanel, document.getElementById("sp-mid")].filter(Boolean).forEach(root=>{
     root.querySelectorAll("input, textarea, select").forEach(el=>{ if(el.type !== "file") el.disabled = true; });
   });
@@ -1189,9 +1191,9 @@ function renderMotivyList(){
     <p class="eyebrow">Katalóg</p>
     <h2 class="title">Motívy sgrafít <span class="kod">${totalVyskytov} diel</span></h2>
     ${editToggle}
-    ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${S.editMode ? " Pridaj prvý nižšie." : " Pridáš ich po zapnutí prepínača Editovať vpravo hore na mape."}</div>`}
+    ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${MOZE_UPRAVOVAT ? " Pridaj prvý nižšie." : ""}</div>`}
     ${bezMotivu ? `<p class="hint">${bezMotivu}× dielo zatiaľ bez priradeného motívu. <a data-go="list:diela" tabindex="0">Zobraziť v zozname Diela</a>.</p>` : ""}
-    ${S.editMode ? `
+    ${MOZE_UPRAVOVAT ? `
     <h3 class="sec">Pridať motív</h3>
     <div class="row">
       <input class="in" id="sp-new-motiv-name" style="flex:1;min-width:140px" placeholder="nový motív…">
@@ -1502,7 +1504,7 @@ function renderPriecelie(b, f, activeVid, root){
   panel.innerHTML = `<div class="pad">
     ${vStlpci ? `<p class="eyebrow">Priečelie ${esc(facadeLabel(b,f))} · dom ${esc(b.kod||b.id)}</p>
       <h2 class="title" style="font-size:22px">${esc(f.nazov || smerNazov)}</h2>` : budovaTabsHtml(b, "priecelia")}
-    ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a diela zostali zachované — klikni na Editovať a použi "Presunúť na inú stranu domu".</div>` : ""}
+    ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a diela zostali zachované — oprav ho cez ceruzku pri priečelí.</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
       <a data-priecelie-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
@@ -1662,7 +1664,7 @@ function reassignPriecelieToEdge(b, f, edgeIndex){
 }
 // Formulár „nový motív“ priamo pri výskyte – motív sa vytvorí a hneď priradí.
 function novyMotivFormHtml(b){
-  if(!S.editMode) return `<p class="hint">Motív priradíš alebo vytvoríš po zapnutí prepínača <b>Editovať</b> vpravo hore na mape.</p>`;
+  if(!MOZE_UPRAVOVAT) return "";
   return `<h3 class="sec">Nový motív</h3>
     <div class="row" style="margin-top:0">
       <input class="in" id="sp-nm-nazov" style="flex:1;min-width:140px" placeholder="názov motívu, napr. Oberanie ovocia">
@@ -1703,7 +1705,7 @@ function renderAssignMotivPanel(b, f, v){
     <p class="eyebrow" style="color:var(--survey)">Bez motívu</p>
     <h2 class="title" style="font-size:22px">${esc(v.nazov || "bez názvu")}</h2>
     <div class="empty">Toto dielo zatiaľ nemá priradený motív z katalógu.</div>
-    ${S.editMode && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
+    ${MOZE_UPRAVOVAT && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
       <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
           ${motivyForBudova(b).map(m=>`<option value="${esc(m.id)}">${esc(motivLabel(m))}</option>`).join("")}
@@ -2071,7 +2073,7 @@ function fieldRow3(label,val,path){
   return `<tr><th>${esc(label)}</th><td><input class="in" data-vpath="${path}" value="${esc(val)}"></td></tr>`;
 }
 function podkladyBlok(arr, scope){
-  if(!S.editMode){
+  if(!MOZE_UPRAVOVAT){
     if(!arr || !arr.length) return `<div class="empty">Žiadne podklady.</div>`;
     return `<ul class="list">${arr.map(p=>{
       const nazov = esc(p.nazov || p.url || "podklad");
