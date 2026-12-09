@@ -122,6 +122,12 @@ add_action('rest_api_init', function () {
         'callback' => 'sidlisko_pily_rest_zapis',
     ]);
 
+    register_rest_route('sidlisko-pily/v1', '/zapis-davka', [
+        'methods'  => 'POST',
+        'permission_callback' => 'sidlisko_pily_moze_upravovat',
+        'callback' => 'sidlisko_pily_rest_zapis_davka',
+    ]);
+
     register_rest_route('sidlisko-pily/v1', '/subor', [
         'methods'  => 'POST',
         'permission_callback' => 'sidlisko_pily_moze_upravovat',
@@ -155,10 +161,28 @@ function sidlisko_pily_rest_zapis(WP_REST_Request $req) {
     if (!sidlisko_pily_importovane()) {
         return new WP_Error('sp_neimportovane', 'Údaje ešte neboli prenesené zo Supabase.', ['status' => 409]);
     }
-    $op = $req->get_param('op');
-    $tabulka = $req->get_param('tabulka');
-    $row = $req->get_param('row');
-    $id = (string) ($req->get_param('id') ?: (is_array($row) && isset($row['id']) ? $row['id'] : ''));
+    return sidlisko_pily_vykonaj_zapis($req->get_param('op'), $req->get_param('tabulka'), $req->get_param('row'), $req->get_param('id'));
+}
+
+/** Viac zápisov naraz v jednej požiadavke (napr. doplnenie čísel) – hosting tak neobmedzí počet požiadaviek. */
+function sidlisko_pily_rest_zapis_davka(WP_REST_Request $req) {
+    if (!sidlisko_pily_importovane()) {
+        return new WP_Error('sp_neimportovane', 'Údaje ešte neboli prenesené zo Supabase.', ['status' => 409]);
+    }
+    $ops = $req->get_param('ops');
+    if (!is_array($ops) || count($ops) > 2000) return new WP_Error('sp_zle', 'Neplatná dávka.', ['status' => 400]);
+    $chyby = 0;
+    foreach ($ops as $o) {
+        if (!is_array($o)) { $chyby++; continue; }
+        $r = sidlisko_pily_vykonaj_zapis($o['op'] ?? '', $o['tabulka'] ?? '', $o['row'] ?? null, $o['id'] ?? '');
+        if (is_wp_error($r)) $chyby++;
+    }
+    if ($chyby) return new WP_Error('sp_chyba', "Nepodarilo sa uložiť $chyby zo " . count($ops) . ' zmien.', ['status' => 500]);
+    return ['ok' => true, 'pocet' => count($ops)];
+}
+
+function sidlisko_pily_vykonaj_zapis($op, $tabulka, $row, $id) {
+    $id = (string) ($id ?: (is_array($row) && isset($row['id']) ? $row['id'] : ''));
     if (!in_array($tabulka, sidlisko_pily_tabulky(), true) || $id === '') {
         return new WP_Error('sp_zle', 'Neplatná požiadavka.', ['status' => 400]);
     }

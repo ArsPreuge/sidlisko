@@ -107,29 +107,39 @@ function zmenUmelcaMotivu(m, umelecId){
   m.cislo = dalsieCisloMotivu(m.umelecId, m.id); // číslo motívu patrí k umelcovi
 }
 // Doplní čísla tam, kde ešte chýbajú (staršie údaje), a zoradí podľa nich.
+function najmensieVolne(arr){
+  const pouzite = new Set(arr.map(x=>x.cislo).filter(Boolean));
+  let n = 1; while(pouzite.has(n)) n++;
+  return n;
+}
 function doplnCisla(){
-  const zmeny = [];
+  const zmeny = []; // {op, tabulka, row}
   const byId = (a,b)=> String(a.id).localeCompare(String(b.id));
   DATA.umelci.slice().sort((a,b)=> (a.meno||"").localeCompare(b.meno||"", "sk")).forEach(u=>{
-    if(!u.cislo){ u.cislo = dalsieCisloUmelca(); zmeny.push(()=>saveUmelec(u)); }
+    if(!u.cislo){ u.cislo = najmensieVolne(DATA.umelci); zmeny.push({op:"upsert", tabulka:"umelci", row:umelecRow(u)}); }
   });
   DATA.motivy.slice().sort((a,b)=> (a.nazov||"").localeCompare(b.nazov||"", "sk")).forEach(m=>{
-    if(!m.cislo){ m.cislo = dalsieCisloMotivu(m.umelecId, m.id); zmeny.push(()=>saveMotiv(m)); }
+    if(!m.cislo){ m.cislo = najmensieVolne(DATA.motivy.filter(x=>(x.umelecId||"")===(m.umelecId||""))); zmeny.push({op:"upsert", tabulka:"motivy", row:motivRow(m)}); }
   });
   DATA.budovy.forEach(b=>{
     b.priecelia.slice().sort(byId).forEach(f=>{
-      if(!f.cislo){ f.cislo = dalsieCisloPriecelia(b); zmeny.push(()=>savePriecelie(f, b.id)); }
+      if(!f.cislo){ f.cislo = najmensieVolne(b.priecelia); zmeny.push({op:"upsert", tabulka:"priecelia", row:prieceliaRow(f, b.id)}); }
     });
     b.priecelia.sort((x,y)=> x.cislo - y.cislo);
     b.priecelia.forEach(f=>{
       f.vyskyty.slice().sort(byId).forEach(v=>{
-        if(!v.cislo){ v.cislo = dalsieCisloDiela(f); zmeny.push(()=>saveVyskyt(v, f.id)); }
+        if(!v.cislo){ v.cislo = najmensieVolne(f.vyskyty); zmeny.push({op:"upsert", tabulka:"vyskyty", row:vyskytRow(v, f.id)}); }
       });
       f.vyskyty.sort((x,y)=> x.cislo - y.cislo);
     });
   });
   // natrvalo ich uloží len prihlásený, ktorý môže upravovať (ostatní ich vidia rovnako)
-  if(MOZE_UPRAVOVAT && WP_DATA) zmeny.forEach(fn=>fn());
+  // – jednou dávkovou požiadavkou
+  if(MOZE_UPRAVOVAT && WP_DATA && zmeny.length){
+    wpPost("zapis-davka", {ops: zmeny}).then(chyba=>{
+      if(chyba) console.error("Uloženie čísel zlyhalo:", chyba); // skúsi sa znova pri ďalšom otvorení
+    });
+  }
 }
 function umelecCislo(umelecId){
   const u = DATA.umelci.find(x=>x.id===umelecId);
@@ -171,19 +181,34 @@ function makeKeyedDebounce(fn, ms){
     timers[key] = setTimeout(()=>fn(...args), ms);
   };
 }
+// POST na WordPress; pri preťažení (429 – hosting obmedzuje počet požiadaviek) to skúsi znova o chvíľu.
+async function wpPost(cesta, telo){
+  for(let pokus = 0; ; pokus++){
+    try{
+      const r = await fetch(WP.rest + cesta, {
+        method:"POST", credentials:"same-origin",
+        headers:{"Content-Type":"application/json", "X-WP-Nonce": WP.nonce || ""},
+        body: JSON.stringify(telo)
+      });
+      if(r.ok) return null;
+      if((r.status === 429 || r.status >= 502) && pokus < 5){
+        await new Promise(res=>setTimeout(res, 1500 * (pokus + 1)));
+        continue;
+      }
+      const j = await r.json().catch(()=>({}));
+      return j.message || ("chyba " + r.status);
+    }catch(err){
+      if(pokus < 3){ await new Promise(res=>setTimeout(res, 1500 * (pokus + 1))); continue; }
+      return err.message;
+    }
+  }
+}
 // Jeden spoločný zápis: do WordPressu (len prihlásený s právom upravovať), inak do Supabase.
 let zapisChybaHlasena = false;
 async function dbWrite(op, tabulka, row, id){
   let chyba = null;
   if(WP_DATA){
-    try{
-      const r = await fetch(WP.rest + "zapis", {
-        method:"POST", credentials:"same-origin",
-        headers:{"Content-Type":"application/json", "X-WP-Nonce": WP.nonce || ""},
-        body: JSON.stringify({op, tabulka, row: row||null, id: id || (row && row.id)})
-      });
-      if(!r.ok){ const j = await r.json().catch(()=>({})); chyba = j.message || ("chyba " + r.status); }
-    }catch(err){ chyba = err.message; }
+    chyba = await wpPost("zapis", {op, tabulka, row: row||null, id: id || (row && row.id)});
   } else {
     let q = sb.from(tabulka);
     const res = op==="delete" ? await q.delete().eq("id", id)
