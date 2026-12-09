@@ -1479,24 +1479,13 @@ function renderPriecelie(b, f, activeVid, root){
   const adding = S.addingVyskyt && S.addingVyskyt.prieceleId===f.id;
   const editing = !!S.priecelieEdit;
   const reassigning = S.reassignPriecelie === f.id;
-  const grouped = {};
-  const standalone = [];
-  f.vyskyty.forEach(v=>{
-    if(v.motivId) grouped[v.motivId] = (grouped[v.motivId]||0)+1;
-    else standalone.push(v);
-  });
-  const groupedKeys = Object.keys(grouped);
-  const summary = (groupedKeys.length || standalone.length)
-    ? `<ul class="list">${groupedKeys.map(mid=>{
-        const m = DATA.motivy.find(x=>x.id===mid);
-        return `<li><button class="fitem" data-mid="${esc(mid)}">
-          <span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m?m.farba:'#8d939a')}"></span>${esc(m ? motivLabel(m) : 'neznámy motív')}</span>
-          <span class="fdir">${grouped[mid]}×</span>
-        </button></li>`;
-      }).join("")}${standalone.map(v=>`
-      <li><button class="fitem" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
+  // každé dielo samostatne (aj keď viac diel zdieľa motív), zoradené podľa čísla
+  const diela = f.vyskyty.slice().sort((x,y)=>(+x.cislo||0)-(+y.cislo||0));
+  const summary = diela.length
+    ? `<ul class="list">${diela.map(v=>`
+      <li><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
         <span class="fname">${esc(vyskytTitle(v))}</span>
-        <span class="fdir">${esc(dieloKod(b,f,v))} · bez motívu</span>
+        <span class="fdir">${esc(dieloKodPlny(b,f,v))}</span>
       </button></li>`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;
 
@@ -1776,7 +1765,7 @@ function renderMotivDetailPanel(m, ctx){
   })));
 
   detailPanel.innerHTML = `<div class="pad">
-    <p class="eyebrow">Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>
+    <p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>
     <h2 class="title" style="font-size:22px">${esc(m.nazov || "bez názvu")}</h2>
     ${m.fotoUrl
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>`
@@ -1786,7 +1775,7 @@ function renderMotivDetailPanel(m, ctx){
     </div>
     ${editing ? `
     ${ctx ? `
-    <h3 class="sec">Toto sgrafito na priečelí ${esc(facadeLabel(ctx.b, ctx.f))}</h3>
+    <h3 class="sec">Toto dielo na priečelí ${esc(facadeLabel(ctx.b, ctx.f))}</h3>
     <select class="in" id="sp-vyskyt-reassign-motiv">
       ${motivyForBudova(ctx.b, m.id).map(mo=>`<option value="${esc(mo.id)}"${mo.id===m.id?" selected":""}>${esc(motivLabel(mo))}</option>`).join("")}
     </select>
