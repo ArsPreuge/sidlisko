@@ -838,6 +838,64 @@ function closeDetail(){
   if(r.budova){ go(r.budova, null, null, {noFit:true}); return; }
   goList(null);
 }
+/* Zväčšenie fotky: ikonka v pravom hornom rohu každej fotky otvorí fotku
+   (aj s bodkami diel) veľkú v strede stránky. Zavrie sa krížikom, Esc alebo klikom mimo. */
+const IKONA_ZVACSIT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+function pridajZvacsenieFotiek(){
+  appRoot.querySelectorAll(".photo-wrap").forEach(wrap=>{
+    if(wrap.querySelector(".zoom-btn") || !wrap.querySelector("img")) return;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "zoom-btn";
+    btn.title = "Zväčšiť fotku"; btn.setAttribute("aria-label", "Zväčšiť fotku");
+    btn.innerHTML = IKONA_ZVACSIT;
+    btn.addEventListener("click", e=>{ e.stopPropagation(); e.preventDefault(); otvorNahlad(wrap); });
+    wrap.appendChild(btn);
+  });
+}
+function zavriNahlad(){
+  const el = document.getElementById("sp-lightbox");
+  if(el) el.remove();
+}
+function otvorNahlad(wrap){
+  zavriNahlad();
+  const box = document.createElement("div");
+  box.id = "sp-lightbox";
+  box.className = "lightbox";
+  const kopia = wrap.cloneNode(true);
+  kopia.removeAttribute("id");
+  kopia.classList.remove("adding");
+  kopia.querySelectorAll(".zoom-btn").forEach(x=>x.remove());
+  kopia.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
+  // klik na bodku vo veľkom náhľade otvorí dielo (ako na malej fotke)
+  kopia.querySelectorAll(".vmark").forEach(d=>{
+    d.addEventListener("click", e=>{
+      e.stopPropagation();
+      const orig = wrap.querySelector(`.vmark[data-v="${d.dataset.v}"]`);
+      zavriNahlad();
+      if(orig) orig.click();
+    });
+  });
+  const zavriet = document.createElement("button");
+  zavriet.type = "button"; zavriet.className = "detail-close lightbox-close";
+  zavriet.title = "Zavrieť"; zavriet.setAttribute("aria-label", "Zavrieť");
+  zavriet.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1L11 11M11 1L1 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" fill="none"/></svg>';
+  zavriet.onclick = zavriNahlad;
+  box.appendChild(zavriet);
+  box.appendChild(kopia);
+  box.addEventListener("click", e=>{ if(e.target === box) zavriNahlad(); });
+  appRoot.appendChild(box);
+  // veľkosť náhľadu: čo najväčšia fotka, ktorá sa zmestí do okna (bodky ostanú na mieste)
+  const img = kopia.querySelector("img");
+  const prisposob = ()=>{
+    const nw = img.naturalWidth || 4, nh = img.naturalHeight || 3;
+    const k = Math.min(window.innerWidth*0.92/nw, window.innerHeight*0.86/nh);
+    kopia.style.width = Math.round(nw*k) + "px";
+  };
+  if(img.complete) prisposob(); else img.onload = prisposob;
+}
+window.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && document.getElementById("sp-lightbox")){ zavriNahlad(); e.stopImmediatePropagation(); }
+}, true);
 function addDetailCloseButton(){
   if(!appRoot.classList.contains("has-detail")) return;
   const btn = document.createElement("button");
@@ -1047,6 +1105,7 @@ function render(){
     btn.onclick = ()=> go(S.route.budova, null, null, {noFit:true});
     midPanel.prepend(btn);
   }
+  pridajZvacsenieFotiek();
   addDetailCloseButton();
   applyEditMode();
   updateTabs();

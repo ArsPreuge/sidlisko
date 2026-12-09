@@ -275,3 +275,14 @@
 .sidlisko-pily-app .title-edit:focus{border-color:var(--survey);background:var(--white);outline:none}
 .sidlisko-pily-app .upload-plocha{display:block;width:100%;cursor:pointer;font:inherit;color:var(--ink-2)}
 .sidlisko-pily-app .upload-plocha:hover{color:var(--survey);border-color:var(--survey)}
+/* zväčšenie fotky */
+.sidlisko-pily-app .zoom-btn{position:absolute;top:6px;right:6px;z-index:3;width:30px;height:30px;padding:0;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:rgba(255,255,255,.9) !important;color:var(--ink) !important;border:1px solid var(--line) !important;border-radius:0}
+.sidlisko-pily-app .zoom-btn:hover{color:var(--survey) !important;border-color:var(--survey) !important}
+.sidlisko-pily-app .lightbox{position:fixed;inset:0;z-index:100000;background:rgba(20,22,26,.82);
+  display:flex;align-items:center;justify-content:center;padding:40px}
+.sidlisko-pily-app .lightbox .photo-wrap{margin:0;border:0;flex:none}
+.sidlisko-pily-app .lightbox .photo-wrap img{width:100%;height:auto}
+.sidlisko-pily-app .lightbox .vmark{width:30px;height:30px;font-size:13px}
+.sidlisko-pily-app .lightbox .lightbox-close{position:fixed;top:16px;right:16px;margin:0;float:none}
