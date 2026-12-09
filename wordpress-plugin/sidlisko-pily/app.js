@@ -759,7 +759,7 @@ function applyEditMode(){
 function closeDetail(){
   const r = S.route;
   if(r.list==="umelci" || r.list==="motivy" || r.list==="diela"){ goList(r.list); return; }
-  if(r.budova && r.priecelie){ go(r.budova, r.priecelie, null, {noFit:true}); return; }
+  if(r.budova && r.priecelie && (r.vyskyt || r.motiv)){ go(r.budova, r.priecelie, null, {noFit:true}); return; }
   if(r.budova){ go(r.budova, null, null, {noFit:true}); return; }
   goList(null);
 }
@@ -930,9 +930,11 @@ function render(){
           renderPriecelie(b, f, v.id);
           renderAssignMotivPanel(b, f, v);
         } else {
-          appRoot.classList.remove("has-detail");
-          detailPanel.innerHTML="";
-          renderPriecelie(b, f, null);
+          // klik na priečelie: zoznam priečelí ostane vpravo, náhľad priečelia sa vysunie vedľa
+          appRoot.classList.add("has-detail");
+          S.budovaTab = "priecelia";
+          renderBudova(b);
+          renderPriecelie(b, f, null, detailPanel);
         }
       }
       handled = true;
@@ -1375,11 +1377,11 @@ function renderBudova(b){
 
   const bs = budovaStats(b);
   const prieceliaTab = `
-    ${miniPlan(b, null, `${bs.motivov} motívov<br>${bs.diel} diel`)}
+    ${miniPlan(b, S.route.priecelie || null, `${bs.motivov} motívov<br>${bs.diel} diel`)}
     ${b.priecelia.length ? `<ul class="list">${b.priecelia.map((f,i)=>{
         const fs = facadeStats(f);
         const label = f.nazov || (SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer]+" priečelie" : "priečelie");
-        return `<li><button class="fitem" data-b="${b.id}" data-f="${f.id}">
+        return `<li><button class="fitem${f.id===S.route.priecelie?" is-active":""}" data-b="${b.id}" data-f="${f.id}">
         <span class="fname"><span class="kod" style="margin-right:6px">P${f.cislo||"?"}</span>${esc(label)}${f.unresolved?' <span style="color:var(--survey)">· nepriradené k strane domu</span>':""}</span>
         <span class="fdir">${fs.motivov} motívov · ${fs.diel} diel</span>
       </button></li>`;
@@ -1448,7 +1450,9 @@ function photoBlock(f, activeVyskytId, addingMode){
     ${dots}
   </div>`;
 }
-function renderPriecelie(b, f, activeVid){
+function renderPriecelie(b, f, activeVid, root){
+  const vStlpci = !!root && root !== document.getElementById("sp-panel");
+  const panel = root || document.getElementById("sp-panel");
   const adding = S.addingVyskyt && S.addingVyskyt.prieceleId===f.id;
   const editing = !!S.priecelieEdit;
   const reassigning = S.reassignPriecelie === f.id;
@@ -1473,8 +1477,10 @@ function renderPriecelie(b, f, activeVid){
       </button></li>`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označený žiadny výskyt.</div>`;
 
+  const smerNazov = SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer] + " priečelie" : "priečelie";
   panel.innerHTML = `<div class="pad">
-    ${budovaTabsHtml(b, "priecelia")}
+    ${vStlpci ? `<p class="eyebrow">Priečelie ${esc(facadeLabel(b,f))} · dom ${esc(b.kod||b.id)}</p>
+      <h2 class="title" style="font-size:22px">${esc(f.nazov || smerNazov)}</h2>` : budovaTabsHtml(b, "priecelia")}
     ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a motívy zostali zachované — klikni na Editovať a použi "Presunúť na inú stranu domu".</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
@@ -1518,8 +1524,8 @@ function renderPriecelie(b, f, activeVid){
     <h3 class="sec">Motívy na tomto priečelí</h3>
     ${summary}
   </div>`;
-  wire(b,f);
-  wirePriecelie(b,f);
+  wire(b,f,null,panel);
+  wirePriecelie(b,f,panel);
 }
 const IKONA = {
   foto: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`,
@@ -1528,7 +1534,8 @@ const IKONA = {
   hotovo: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   zmazat: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`
 };
-function wirePriecelie(b, f){
+function wirePriecelie(b, f, root){
+  const panel = root || document.getElementById("sp-panel");
   wireUpload(panel.querySelector("#sp-btn-upload-foto"), panel.querySelector("#sp-upload-foto"), async (file)=>{
     const url = await uploadToStorage(file);
     f.fotoUrl = url;
@@ -2073,7 +2080,8 @@ function wireUpload(btn, input, onFile){
     }
   };
 }
-function wire(b, f, v){
+function wire(b, f, v, root){
+  const panel = root || document.getElementById("sp-panel");
   panel.querySelectorAll("[data-go]").forEach(a=>{
     const t = a.dataset.go;
     a.onclick = ()=>{
@@ -2089,7 +2097,13 @@ function wire(b, f, v){
     a.onkeydown = e => { if(e.key==="Enter") a.click(); };
   });
   panel.querySelectorAll(".fitem").forEach(el=>{
-    el.onclick = ()=> go(el.dataset.b, el.dataset.f || null, el.dataset.v || null);
+    el.onclick = ()=>{
+      // opätovný klik na otvorené priečelie ho zavrie
+      if(el.dataset.f && !el.dataset.v && el.dataset.f===S.route.priecelie && !S.route.vyskyt && !S.route.motiv){
+        go(el.dataset.b, null, null, {noFit:true}); return;
+      }
+      go(el.dataset.b, el.dataset.f || null, el.dataset.v || null);
+    };
   });
   panel.querySelectorAll("[data-u]").forEach(el=>{
     el.onclick = ()=> (S.route.umelec===el.dataset.u && appRoot.classList.contains("has-detail")) ? closeDetail() : goUmelec(el.dataset.u);
