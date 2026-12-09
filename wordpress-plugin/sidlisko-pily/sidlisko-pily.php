@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Sídlisko Píly – pasport budov
  * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, údaje uložené vo WordPresse) cez shortcode [sidlisko_pily].
- * Version: 3.15.5
+ * Version: 3.15.6
  * Author: Ars Preuge
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SIDLISKO_PILY_VERSION', '3.15.5');
+define('SIDLISKO_PILY_VERSION', '3.15.6');
 
 require_once plugin_dir_path(__FILE__) . 'includes/udaje.php';
 require_once plugin_dir_path(__FILE__) . 'includes/admin-menu.php';
@@ -51,8 +51,8 @@ function sidlisko_pily_enqueue_assets() {
     if (!sidlisko_pily_is_app_page()) return;
 
     wp_enqueue_style('sidlisko-pily-fonts', 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap', [], null);
-    wp_enqueue_style('sidlisko-pily-mapbox-css', 'https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.css', [], '3.1.2');
-    wp_enqueue_script('sidlisko-pily-mapbox-js', 'https://api.mapbox.com/mapbox-gl-js/v3.1.2/mapbox-gl.js', [], '3.1.2', true);
+    wp_enqueue_style('sidlisko-pily-mapbox-css', 'https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.css', [], '3.34.1');
+    wp_enqueue_script('sidlisko-pily-mapbox-js', 'https://api.mapbox.com/mapbox-gl-js/v3.34.1/mapbox-gl.js', [], '3.34.1', true);
     wp_enqueue_script('sidlisko-pily-supabase-js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', [], null, true);
 
     wp_register_style('sidlisko-pily-style', false, [], SIDLISKO_PILY_VERSION);
