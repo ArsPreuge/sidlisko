@@ -879,7 +879,7 @@ function renderPrehlad(){
   const counts = motivCountsAll();
   const totalVyskytov = Object.values(counts).reduce((a,c)=>a+c,0);
 
-  panel.innerHTML = crumb([{t:"prehľad"}]) + `<div class="pad">
+  panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Podklad</p>
     <h2 class="title">Sídlisko Píly<br>na reálnej mape</h2>
     <h3 class="sec">Sídlisko v číslach</h3>
