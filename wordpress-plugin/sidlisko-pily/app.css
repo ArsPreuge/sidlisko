@@ -106,7 +106,12 @@
   font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:11px;
   color:var(--ink-2);border-bottom:1px solid var(--line);cursor:pointer;
 }
+.sidlisko-pily-app .edit-toggle{
+  display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border:1px solid var(--line);border-radius:0;color:var(--ink-2);background:transparent;
+}
 .sidlisko-pily-app .edit-toggle:hover{color:var(--survey);border-color:var(--survey)}
+.sidlisko-pily-app .edit-toggle[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .sidlisko-pily-app .eyebrow{font-family:var(--sans);text-transform:uppercase;letter-spacing:.16em;font-size:11px;
   font-weight:600;color:var(--ink-2);margin:0 0 6px}
 .sidlisko-pily-app h2.title{font-family:var(--sans);font-weight:700;font-size:30px;line-height:1.05;

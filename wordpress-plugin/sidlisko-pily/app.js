@@ -1075,7 +1075,7 @@ function renderBudovyList(){
 function renderUmelciList(){
   const editing = !!S.umelciEdit;
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
-    <a data-umelci-edit-toggle tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+    <a data-umelci-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Katalóg</p>
@@ -1161,7 +1161,7 @@ function renderMotivyList(){
   }).join("");
 
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
-    <a data-motivy-edit-toggle tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+    <a data-motivy-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
 
   panel.innerHTML = `<div class="pad">
@@ -1342,7 +1342,7 @@ function renderBudova(b){
   const tab = S.budovaTab || "zakladne";
   const editing = !!S.budovaEdit;
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
-    <a data-edit-toggle tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+    <a data-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   const umelec = DATA.umelci.find(u=>u.id===b.umelecId);
   const umelecView = umelec
@@ -1480,7 +1480,7 @@ function renderPriecelie(b, f, activeVid){
     ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a motívy zostali zachované — klikni na Editovať a použi "Presunúť na inú stranu domu".</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
-      <a data-priecelie-edit tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+      <a data-priecelie-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
     ${editing ? `
     <input type="file" id="sp-upload-foto" accept="image/*" hidden>
@@ -1527,6 +1527,8 @@ function renderPriecelie(b, f, activeVid){
 const IKONA = {
   foto: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`,
   oznacit: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><path d="M12 8v5M9.5 10.5h5"/></svg>`,
+  upravit: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>`,
+  hotovo: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
   zmazat: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`
 };
 function wirePriecelie(b, f){
@@ -1741,7 +1743,7 @@ function renderMotivDetailPanel(m, ctx){
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>`
       : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
-      <a data-motivdetail-edit tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+      <a data-motivdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
     ${editing ? `
     ${ctx ? `
@@ -1901,7 +1903,7 @@ function renderUmelec(u){
   const budovyU = budovyByUmelec(u.id);
   const countsAll = motivCountsAll();
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
-    <a data-umelec-detail-edit tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+    <a data-umelec-detail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Umelec č. ${esc(u.cislo||"?")}</p>
@@ -1971,7 +1973,7 @@ function renderUmelecDetailPanel(u){
   const budovyU = budovyByUmelec(u.id);
   const countsAll = motivCountsAll();
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
-    <a data-umelecdetail-edit tabindex="0" class="edit-toggle">${editing?"Hotovo":"Editovať"}</a>
+    <a data-umelecdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow">Umelec č. ${esc(u.cislo||"?")}</p>
