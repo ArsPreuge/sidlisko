@@ -1091,9 +1091,10 @@ function renderMotivyList(){
     <p class="eyebrow">Katalóg</p>
     <h2 class="title">Motívy sgrafít <span class="kod">${totalVyskytov} výskytov</span></h2>
     ${editToggle}
-    ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu. Pridaj prvý nižšie.</div>`}
+    ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${S.editMode ? " Pridaj prvý nižšie." : " Pridáš ich po zapnutí prepínača Editovať vpravo hore na mape."}</div>`}
     ${bezMotivu ? `<p class="hint">${bezMotivu}× výskyt zatiaľ bez priradeného motívu. <a data-go="list:diela" tabindex="0">Zobraziť v zozname Diela</a>.</p>` : ""}
-    ${editing ? `
+    ${S.editMode ? `
+    <h3 class="sec">Pridať motív</h3>
     <div class="row">
       <input class="in" id="sp-new-motiv-name" style="flex:1;min-width:140px" placeholder="nový motív…">
       <input type="color" class="in" id="sp-new-motiv-color" style="flex:0 0 40px;padding:2px" value="#8d939a">
@@ -1509,22 +1510,60 @@ function reassignPriecelieToEdge(b, f, edgeIndex){
   if(map.getSource("facades")) map.getSource("facades").setData(facadesFC());
   render();
 }
+// Formulár „nový motív“ priamo pri výskyte – motív sa vytvorí a hneď priradí.
+function novyMotivFormHtml(b){
+  if(!S.editMode) return `<p class="hint">Motív priradíš alebo vytvoríš po zapnutí prepínača <b>Editovať</b> vpravo hore na mape.</p>`;
+  return `<h3 class="sec">Nový motív</h3>
+    <div class="row" style="margin-top:0">
+      <input class="in" id="sp-nm-nazov" style="flex:1;min-width:140px" placeholder="názov motívu, napr. Oberanie ovocia">
+      <input type="color" class="in" id="sp-nm-farba" style="flex:0 0 40px;padding:2px" value="#8d939a" title="farba bodky na fotke">
+    </div>
+    <div class="row">
+      <select class="in" id="sp-nm-umelec" style="flex:1">
+        <option value="">— bez umelca —</option>
+        ${DATA.umelci.map(u=>`<option value="${esc(u.id)}"${b.umelecId===u.id?" selected":""}>${esc(u.meno)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="row"><button class="tool" id="sp-nm-add">+ Vytvoriť a priradiť</button></div>
+    <p class="hint">Fotku a popis motívu pridáš hneď potom v jeho karte.</p>`;
+}
+function wireNovyMotiv(b, f, v){
+  const btn = detailPanel.querySelector("#sp-nm-add");
+  if(!btn) return;
+  btn.onclick = ()=>{
+    const inp = detailPanel.querySelector("#sp-nm-nazov");
+    const nazov = (inp.value||"").trim();
+    if(!nazov){ inp.focus(); return; }
+    const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov,
+      farba: detailPanel.querySelector("#sp-nm-farba").value || "#8d939a", popis:"",
+      umelecId: detailPanel.querySelector("#sp-nm-umelec").value || "", fotoUrl:"" };
+    DATA.motivy.push(m);
+    DATA.motivy.sort((a,c)=> (a.nazov||"").localeCompare(c.nazov||"", "sk"));
+    saveMotiv(m);
+    v.motivId = m.id;
+    saveVyskyt(v, f.id);
+    if(S.route.list === "diela"){ render(); return; }
+    go(b.id, f.id, v.id);
+    S.motivDetailEdit = true; // rovno otvoriť na úpravu (fotka, popis)
+    render();
+  };
+}
 function renderAssignMotivPanel(b, f, v){
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow" style="color:var(--survey)">Bez motívu</p>
     <h2 class="title" style="font-size:22px">${esc(v.nazov || "bez názvu")}</h2>
     <div class="empty">Tento výskyt zatiaľ nemá priradený motív z katalógu.</div>
-    <h3 class="sec">Priradiť motív</h3>
-    ${motivyForBudova(b).length
-      ? `<select class="in" id="sp-assign-motiv">
+    ${S.editMode && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
+      <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
           ${motivyForBudova(b).map(m=>`<option value="${esc(m.id)}">${esc(motivLabel(m))}</option>`).join("")}
         </select>
-        <p class="hint">Po priradení motívu sa otvorí jeho karta s fotkou a údajmi.</p>`
-      : `<p class="hint">Katalóg motívov je zatiaľ prázdny. Najprv pridaj motív v zozname Motívy.</p>`}
+        <p class="hint">Po priradení motívu sa otvorí jeho karta s fotkou a údajmi.</p>` : ""}
+    ${novyMotivFormHtml(b)}
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-v">Zrušiť tento výskyt</button></div>
   </div>`;
   wireAssignMotivPanel(b, f, v);
+  wireNovyMotiv(b, f, v);
 }
 function wireAssignMotivPanel(b, f, v){
   const sel = detailPanel.querySelector("#sp-assign-motiv");
@@ -1555,9 +1594,11 @@ function renderDieloDetailPanel(b, f, v){
           ${!m ? `<option value="" selected disabled>— vyber motív —</option>` : ""}
           ${motivyOpts.map(mo=>`<option value="${esc(mo.id)}"${mo.id===v.motivId?" selected":""}>${esc(mo.nazov||"bez názvu")}</option>`).join("")}
         </select>`
-      : `<p class="hint">Katalóg motívov je zatiaľ prázdny. Najprv pridaj motív v zozname Motívy.</p>`}
+      : ""}
+    ${novyMotivFormHtml(b)}
   </div>`;
   wireDieloDetailPanel(b, f, v);
+  wireNovyMotiv(b, f, v);
 }
 function wireDieloDetailPanel(b, f, v){
   const wrap = detailPanel.querySelector("#sp-photo");
