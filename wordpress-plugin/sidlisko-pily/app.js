@@ -1034,6 +1034,7 @@ const midPanel = document.getElementById("sp-mid") || (()=>{
   return a;
 })();
 function render(){
+  if(S.obrysy && (S.route.list!=="budovy" || S.route.budova)) S.obrysy = null;
   let handled = false;
   const predMid = S._midPriecelie || null;
   S._midPriecelie = null;
@@ -1237,10 +1238,19 @@ function renderPrehlad(){
   wire();
 }
 function renderBudovyList(){
+  if(S.obrysy){ renderObrysyNahlad(); return; }
   const n = DATA.budovy.length;
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Zoznam</p>
     <h2 class="title">Budovy <span class="kod">${n}</span></h2>
+    ${MOZE_UPRAVOVAT ? `<details class="obrysy-box"><summary class="hint" style="cursor:pointer">Prevziať opravené obrysy domov z Mapboxu</summary>
+      <div class="row" style="margin-top:8px">
+        <button class="tool" id="sp-obrysy-mapa">Z mapy</button>
+        <button class="tool" id="sp-obrysy-subor">Zo súboru GeoJSON</button>
+        <input type="file" id="sp-obrysy-input" accept=".geojson,.json,application/geo+json,application/json" hidden>
+      </div>
+      <p class="hint">Najprv sa ukáže prehľad zmien, uloží sa až po potvrdení.</p>
+    </details>` : ""}
     ${n ? `<ul class="list">${DATA.budovy.slice().sort((x,y)=>String(x.kod||x.id).localeCompare(String(y.kod||y.id), "sk", {numeric:true, sensitivity:"base"})).map(b=>{
         const kod = b.kod || b.id;
         const s = budovaStats(b);
@@ -1256,6 +1266,238 @@ function renderBudovyList(){
     el.addEventListener("mouseenter", ()=> zvyrazniDom(el.dataset.b));
     el.addEventListener("mouseleave", ()=> zvyrazniDom(null));
   });
+  const bm = panel.querySelector("#sp-obrysy-mapa");
+  if(bm) bm.onclick = async ()=>{
+    bm.disabled = true; bm.textContent = "Načítavam…";
+    try{ pripravObrysy(await obrysyZMapy(), "mapa"); }
+    catch(err){ alert(err.message || String(err)); bm.disabled = false; bm.textContent = "Z mapy"; }
+  };
+  const bs = panel.querySelector("#sp-obrysy-subor"), bi = panel.querySelector("#sp-obrysy-input");
+  if(bs && bi){
+    bs.onclick = ()=> bi.click();
+    bi.onchange = async ()=>{
+      const file = bi.files[0]; bi.value = "";
+      if(!file) return;
+      try{ pripravObrysy(obrysyZGeoJSON(JSON.parse(await file.text())), "súbor " + file.name); }
+      catch(err){ alert("Súbor sa nepodarilo prečítať: " + (err.message || err)); }
+    };
+  }
+}
+
+/* =========================================================================
+   PREVZATIE OBRYSOV DOMOV Z MAPBOXU
+   Obrysy v pasporte sú uložené vo WordPresse. Tomáš ich opravuje v Mapboxe
+   (vrstva „Budovy_sidliska“ / „budovy pily“) – tu sa dajú prevziať: z vrstvy
+   v načítanej mape alebo zo súboru GeoJSON exportovaného z Mapbox Studia.
+   ========================================================================= */
+const normText = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const normKod = k => normText(k).replace(/\s+/g,"").replace(/(^|[^0-9])0+(?=\d)/g,"$1");
+function vonkajsiRing(geom){
+  if(!geom) return null;
+  let rings = [];
+  if(geom.type==="Polygon") rings = [geom.coordinates[0]];
+  else if(geom.type==="MultiPolygon") rings = geom.coordinates.map(p=>p[0]);
+  else return null;
+  const plocha = r => { const l = toLocalPoly(r); let a=0; for(let i=0;i<l.length;i++){ const p=l[i], q=l[(i+1)%l.length]; a += p[0]*q[1]-q[0]*p[1]; } return Math.abs(a/2); };
+  rings = rings.filter(r=>r && r.length>=4).sort((x,y)=>plocha(y)-plocha(x));
+  if(!rings.length) return null;
+  let r = rings[0].map(p=>[+p[0], +p[1]]);
+  const a = r[0], z = r[r.length-1];
+  if(a[0]===z[0] && a[1]===z[1]) r = r.slice(0,-1);
+  // vynechá takmer zhodné po sebe idúce body (< 5 cm)
+  const out = [];
+  r.forEach(p=>{ if(!out.length || llDistanceMeters(out[out.length-1], p, p[0], p[1]) > 0.05) out.push(p); });
+  if(out.length>2 && llDistanceMeters(out[0], out[out.length-1], out[0][0], out[0][1]) <= 0.05) out.pop();
+  return out.length >= 3 ? out : null;
+}
+function kodZVlastnosti(props, fid){
+  const p = props || {};
+  const kluc = Object.keys(p).find(k=> ["id","kod","kód","oznacenie","označenie","cislo","číslo","name","nazov","názov"].includes(k.toLowerCase()));
+  const v = kluc ? p[kluc] : fid;
+  return v===undefined || v===null ? "" : String(v);
+}
+function obrysyZGeoJSON(gj){
+  const feats = gj && gj.type==="FeatureCollection" ? gj.features : (gj && gj.type==="Feature" ? [gj] : null);
+  if(!feats) throw new Error("Nie je to GeoJSON so zoznamom objektov (FeatureCollection).");
+  const out = [];
+  feats.forEach(f=>{ const ring = vonkajsiRing(f.geometry); if(ring) out.push({kod: kodZVlastnosti(f.properties, f.id), poly: ring}); });
+  if(!out.length) throw new Error("V súbore nie sú žiadne polygóny.");
+  return out;
+}
+async function obrysyZMapy(){
+  if(!map || !map.getStyle) throw new Error("Mapa nie je načítaná.");
+  const vrstvy = (map.getStyle().layers||[]).filter(l=> l.source && l["source-layer"] && /budov/.test(normText(l.id + " " + l["source-layer"])));
+  if(!vrstvy.length) throw new Error("V mape sa nenašla vrstva s budovami (napr. „Budovy_sidliska“). Skús to zo súboru GeoJSON.");
+  // celé sídlisko v jednej dlaždici s dostatočnou presnosťou: priblíženie 14
+  const pred = {center: map.getCenter(), zoom: map.getZoom()};
+  const vsetky = DATA.budovy.flatMap(b=>b.poly);
+  const bb = bboxLL(vsetky);
+  map.jumpTo({center: [(bb[0][0]+bb[1][0])/2, (bb[0][1]+bb[1][1])/2], zoom: 14});
+  await new Promise(res=>{ let hotovo=false; const k=()=>{ if(!hotovo){ hotovo=true; res(); } }; map.once("idle", k); setTimeout(k, 8000); });
+  const skupiny = new Map();
+  vrstvy.forEach(l=>{
+    map.querySourceFeatures(l.source, {sourceLayer: l["source-layer"]}).forEach(f=>{
+      const ring = vonkajsiRing(f.geometry); if(!ring) return;
+      const kod = kodZVlastnosti(f.properties, f.id);
+      const kluc = (f.id!==undefined ? "id:"+f.id : "") || ("kod:"+kod) || JSON.stringify(ring[0]);
+      if(!skupiny.has(kluc)) skupiny.set(kluc, []);
+      skupiny.get(kluc).push({kod, poly: ring});
+    });
+  });
+  map.jumpTo(pred);
+  const out = [];
+  let rozdelene = 0;
+  skupiny.forEach(kusy=>{
+    // ten istý dom môže byť rozrezaný hranicou dlaždice – vtedy sa radšej preskočí
+    const unik = kusy.filter((k,i)=> kusy.findIndex(x=>JSON.stringify(x.poly)===JSON.stringify(k.poly))===i);
+    if(unik.length===1) out.push(unik[0]); else rozdelene++;
+  });
+  if(!out.length) throw new Error("Vo vrstve „" + vrstvy.map(l=>l.id).join(", ") + "“ sa nenašli žiadne polygóny.");
+  out.rozdelene = rozdelene;
+  out.vrstvy = vrstvy.map(l=>l.id);
+  return out;
+}
+function bodVPolygone(ll, poly){
+  const ref = poly[0];
+  return inPoly(localXY(ll[0], ll[1], ref[0], ref[1]), poly.map(p=>localXY(p[0], p[1], ref[0], ref[1])));
+}
+function rovnakyTvar(a, b){
+  if(a.length !== b.length) return false;
+  return a.every(p=> b.some(q=> llDistanceMeters(p, q, p[0], p[1]) <= 0.3));
+}
+// priradí priečelie na stranu nového obrysu, ktorá najlepšie sedí so starou stenou
+function najdiNovuStranu(edgeLL, poly){
+  if(!edgeLL) return null;
+  const [A, C] = edgeLL, ref = A;
+  const a = localXY(A[0],A[1],ref[0],ref[1]), c = localXY(C[0],C[1],ref[0],ref[1]);
+  const mid = [(a[0]+c[0])/2, (a[1]+c[1])/2], ang = Math.atan2(c[1]-a[1], c[0]-a[0]), len = Math.hypot(c[0]-a[0], c[1]-a[1]);
+  let best = null, bestSkore = Infinity;
+  for(let i=0;i<poly.length;i++){
+    const p = localXY(poly[i][0], poly[i][1], ref[0], ref[1]), q = localXY(poly[(i+1)%poly.length][0], poly[(i+1)%poly.length][1], ref[0], ref[1]);
+    const m2 = [(p[0]+q[0])/2, (p[1]+q[1])/2], l2 = Math.hypot(q[0]-p[0], q[1]-p[1]);
+    let d = Math.abs(Math.atan2(q[1]-p[1], q[0]-p[0]) - ang) % Math.PI; d = Math.min(d, Math.PI-d);
+    const vzd = Math.hypot(m2[0]-mid[0], m2[1]-mid[1]);
+    if(vzd > Math.max(4, len*0.35) || d > 25*Math.PI/180) continue;
+    const skore = vzd + d*20 + Math.abs(l2-len)*0.2;
+    if(skore < bestSkore){ bestSkore = skore; best = i; }
+  }
+  return best === null ? null : {i: best, skore: bestSkore};
+}
+function pripravObrysy(nove, zdroj){
+  const vyuzite = new Set();
+  const zmeny = [], rovnake = [], nove_domy = [];
+  nove.forEach((n, idx)=>{
+    const nk = normKod(n.kod);
+    // zhoda podľa označenia platí len vtedy, keď dom leží na tom istom mieste
+    // (ID v Mapboxe môže byť aj obyčajné poradové číslo)
+    const cN = centroidLL(n.poly);
+    let b = nk ? DATA.budovy.find(x=> normKod(x.kod) === nk && !vyuzite.has(x.id) && llDistanceMeters(centroidLL(x.poly), cN, cN[0], cN[1]) < 40) : null;
+    let podla = b ? "označenia" : "";
+    if(!b){
+      const c = centroidLL(n.poly);
+      b = DATA.budovy.find(x=> !vyuzite.has(x.id) && (bodVPolygone(c, x.poly) || bodVPolygone(centroidLL(x.poly), n.poly)));
+      if(b) podla = "polohy";
+    }
+    if(!b){ nove_domy.push(n); return; }
+    vyuzite.add(b.id);
+    if(rovnakyTvar(b.poly, n.poly)){ rovnake.push(b); return; }
+    // premapovanie priečelí na nový obrys
+    const priradenie = [];
+    const obsadene = {};
+    b.priecelia.forEach(f=>{
+      const r = f.unresolved ? null : najdiNovuStranu(f.edgeLL || (f.edgeIndex!=null ? edgeLLOf(b.poly, f.edgeIndex) : null), n.poly);
+      priradenie.push({f, r});
+      if(r && (!obsadene[r.i] || obsadene[r.i].r.skore > r.skore)) obsadene[r.i] = {f, r};
+    });
+    priradenie.forEach(x=>{ if(x.r && obsadene[x.r.i].f !== x.f) x.r = null; });
+    zmeny.push({b, poly: n.poly, podla, priradenie, strateneP: priradenie.filter(x=>!x.r).map(x=>x.f)});
+  });
+  const bezObrysu = DATA.budovy.filter(b=> !vyuzite.has(b.id));
+  S.obrysy = {zdroj, zmeny, rovnake, nove_domy, bezObrysu, rozdelene: nove.rozdelene||0, vrstvy: nove.vrstvy||null, pridatNove: true};
+  render();
+}
+function renderObrysyNahlad(){
+  const o = S.obrysy;
+  const strateneSpolu = o.zmeny.reduce((a,z)=>a+z.strateneP.length, 0);
+  const lbl = b => esc(b.kod || b.id);
+  panel.innerHTML = `<div class="pad">
+    <p class="eyebrow">Prevziať obrysy · ${esc(o.zdroj)}${o.vrstvy ? " · vrstva " + esc(o.vrstvy.join(", ")) : ""}</p>
+    <h2 class="title">Prehľad zmien</h2>
+    <table class="meta">
+      <tr><th>Nový obrys</th><td>${pDomov(o.zmeny.length)}</td></tr>
+      <tr><th>Bez zmeny</th><td>${pDomov(o.rovnake.length)}</td></tr>
+      <tr><th>Nové domy</th><td>${pDomov(o.nove_domy.length)}</td></tr>
+      <tr><th>V Mapboxe chýbajú</th><td>${pDomov(o.bezObrysu.length)}</td></tr>
+      ${o.rozdelene ? `<tr><th>Preskočené</th><td>${pDomov(o.rozdelene)} (rozdelené hranicou dlaždice mapy – použi súbor GeoJSON)</td></tr>` : ""}
+    </table>
+    ${strateneSpolu ? `<p class="hint" style="color:var(--survey)">${pPriecelia(strateneSpolu)} sa nepodarí priradiť k novej stene. Ostanú v dome aj s fotkami a dielami ako „nepriradené“ a priradíš ich cez ceruzku pri priečelí.</p>` : ""}
+    ${o.zmeny.length ? `<h3 class="sec">Nový obrys</h3><ul class="list">${o.zmeny.map(z=>`<li><button class="fitem" data-obrys-b="${esc(z.b.id)}">
+      <span class="fname">${lbl(z.b)}</span>
+      <span class="fdir">podľa ${z.podla}${z.strateneP.length ? ` · <span style="color:var(--survey)">nepriradené: ${z.strateneP.map(f=>"P"+(f.cislo||"?")).join(", ")}</span>` : ""}</span>
+    </button></li>`).join("")}</ul>` : ""}
+    ${o.nove_domy.length ? `<h3 class="sec">Nové domy</h3>
+      <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sp-obrysy-pridat"${o.pridatNove?" checked":""}> pridať ich do pasportu</label>
+      <p class="hint">${o.nove_domy.map(n=> esc(n.kod || "bez označenia")).join(", ")}</p>` : ""}
+    ${o.bezObrysu.length ? `<h3 class="sec">V Mapboxe chýbajú</h3><p class="hint">${o.bezObrysu.map(lbl).join(", ")} – tieto domy ostanú bez zmeny.</p>` : ""}
+    <div class="row" style="margin-top:22px">
+      <button class="tool" id="sp-obrysy-ulozit" aria-pressed="true"${(o.zmeny.length || o.nove_domy.length) ? "" : " disabled"}>Uložiť zmeny</button>
+      <button class="tool" id="sp-obrysy-zrusit">Zrušiť</button>
+    </div>
+  </div>`;
+  panel.querySelectorAll("[data-obrys-b]").forEach(el=>{
+    el.addEventListener("mouseenter", ()=> zvyrazniDom(el.dataset.obrysB));
+    el.addEventListener("mouseleave", ()=> zvyrazniDom(null));
+  });
+  const ch = panel.querySelector("#sp-obrysy-pridat");
+  if(ch) ch.onchange = ()=>{ o.pridatNove = ch.checked; };
+  panel.querySelector("#sp-obrysy-zrusit").onclick = ()=>{ S.obrysy = null; render(); };
+  panel.querySelector("#sp-obrysy-ulozit").onclick = ()=> ulozObrysy();
+}
+async function ulozObrysy(){
+  const o = S.obrysy;
+  const ops = [], potom = [];   // zmeny v pamäti sa urobia až po úspešnom uložení
+  o.zmeny.forEach(z=>{
+    const b = z.b;
+    ops.push({op:"update", tabulka:"budovy", row:{id:b.id, poly:z.poly, updated_at:new Date().toISOString()}});
+    potom.push(()=>{ b.poly = z.poly; });
+    z.priradenie.forEach(({f, r})=>{
+      let zmena;
+      if(r){
+        const e = edgeInfo(z.poly, r.i);
+        zmena = {edgeIndex:r.i, smer:e.smer, dlzka:e.lenM, edgeLL:edgeLLOf(z.poly, r.i), unresolved:false};
+      } else {
+        zmena = {edgeIndex:null, unresolved:true};
+      }
+      ops.push({op:"upsert", tabulka:"priecelia", row:prieceliaRow({...f, ...zmena}, b.id)});
+      potom.push(()=> Object.assign(f, zmena));
+    });
+  });
+  if(o.pridatNove) o.nove_domy.forEach(n=>{
+    const b = {
+      id: "b"+Date.now().toString(36)+Math.random().toString(36).slice(2,7), kod: n.kod || "", nazov:"", adresa:"",
+      rok:"", etapa:"", oznacenie:"", typ:"bytový dom", zateplenie:"nezateplené", stav:"",
+      umelecIds:[], get umelecId(){ return this.umelecIds[0] || ""; },
+      popis:"", odovzdanie:"", pramen:"", poly:n.poly, podklady:[], priecelia:[]
+    };
+    ops.push({op:"upsert", tabulka:"budovy", row:{...budovaRow(b), poly:n.poly}});
+    potom.push(()=> DATA.budovy.push(b));
+  });
+  const btn = panel.querySelector("#sp-obrysy-ulozit");
+  if(btn){ btn.disabled = true; btn.textContent = "Ukladám…"; }
+  let chyba = WP_DATA ? null : "Ukladanie funguje len vo WordPresse.";
+  for(let i=0; i<ops.length && !chyba; i+=400) chyba = await wpPost("zapis-davka", {ops: ops.slice(i, i+400)});
+  if(chyba){
+    alert("Zmeny sa nepodarilo uložiť: " + chyba + "\nObnov stránku a skús to znova.");
+    if(btn){ btn.disabled = false; btn.textContent = "Uložiť zmeny"; }
+    return;
+  }
+  potom.forEach(fn=>fn());
+  S.obrysy = null;
+  if(map && map.getSource && map.getSource("buildings")){ map.getSource("buildings").setData(buildingsFC()); }
+  if(map && map.getSource && map.getSource("labels")){ map.getSource("labels").setData(labelsFC()); }
+  if(map && map.getSource && map.getSource("facades")){ map.getSource("facades").setData(facadesFC()); }
+  render();
+  alert("Hotovo: " + pDomov(o.zmeny.length) + " s novým obrysom" + (o.pridatNove && o.nove_domy.length ? ", pridané nové: " + o.nove_domy.length : "") + ".");
 }
 function zvyrazniDom(id){
   if(map && map.getLayer && map.getLayer("buildings-hover-fill"))
