@@ -562,6 +562,26 @@ async function boot(){
   map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "bottom-right");
   // podklad Mapbox Standard: body záujmu (obchody, reštaurácie…) vždy skryté,
   // nezávisle od toho, či je štýl v Studiu zverejnený
+  // panely vpravo prekrývajú mapu (sú priehľadné) – stred mapy a ovládanie sa posunú do voľnej časti
+  const upravOdsadenie = ()=>{
+    const vp = document.getElementById("sp-viewport");
+    if(!vp || !map) return;
+    let sirka = 0;
+    if(window.innerWidth > 900){
+      const r = vp.getBoundingClientRect();
+      const lavy = ["sp-detail","sp-mid","sp-panel"].map(id=>document.getElementById(id))
+        .filter(el=> el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== "none")
+        .map(el=> el.getBoundingClientRect().left);
+      if(lavy.length) sirka = Math.max(0, Math.round(r.right - Math.min(...lavy)));
+    }
+    if(appRoot.style) appRoot.style.setProperty("--panely", sirka + "px");
+    if(map.setPadding && (!map.getPadding || map.getPadding().right !== sirka)) map.setPadding({top:0, bottom:0, left:0, right:sirka});
+  };
+  let odsadenieCaka = false;
+  const naplanujOdsadenie = ()=>{ if(odsadenieCaka) return; odsadenieCaka = true; requestAnimationFrame(()=>{ odsadenieCaka = false; upravOdsadenie(); }); };
+  window.addEventListener("resize", naplanujOdsadenie);
+  if(window.MutationObserver && appRoot.nodeType===1) new MutationObserver(naplanujOdsadenie).observe(appRoot, {attributes:true, attributeFilter:["class"]});
+  upravOdsadenie();
   map.on("style.load", ()=>{
     try{ if(map.setConfigProperty) map.setConfigProperty("basemap", "showPointOfInterestLabels", false); }
     catch(err){ console.warn("Nastavenie podkladu zlyhalo:", err); }

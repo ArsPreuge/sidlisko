@@ -296,3 +296,20 @@
 .sidlisko-pily-app .fname-budova{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sidlisko-pily-app .fname-budova + .fdir{flex:none}
 .sidlisko-pily-app .fadresa{margin-left:10px;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-2)}
+/* počítač: mapa siaha až pod panely vpravo, panely sú jemne priehľadné */
+@media (min-width:901px){
+  .sidlisko-pily-app #sp-viewport{grid-column:1 / -1;grid-row:1;border-right:0}
+  .sidlisko-pily-app #sp-panel,
+  .sidlisko-pily-app #sp-mid,
+  .sidlisko-pily-app #sp-detail{grid-row:1;position:relative;z-index:2;
+    background:rgba(244,243,240,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .sidlisko-pily-app #sp-panel{grid-column:-2 / -1}
+  .sidlisko-pily-app.has-detail #sp-detail,
+  .sidlisko-pily-app.has-mid #sp-mid{grid-column:2 / 3}
+  .sidlisko-pily-app.has-mid.has-detail #sp-mid{grid-column:3 / 4}
+  .sidlisko-pily-app #sp-panel{border-left:1px solid var(--line)}
+  /* ovládacie prvky mapy ostanú vo viditeľnej časti */
+  .sidlisko-pily-app .mapboxgl-ctrl-bottom-right,
+  .sidlisko-pily-app .mapboxgl-ctrl-top-right{right:var(--panely,0px)}
+  .sidlisko-pily-app .map-editmode{right:calc(var(--panely,0px) + 14px)}
+}
