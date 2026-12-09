@@ -1230,8 +1230,9 @@ function renderBudovyList(){
     ${n ? `<ul class="list">${DATA.budovy.slice().sort((x,y)=>String(x.kod||x.id).localeCompare(String(y.kod||y.id), "sk", {numeric:true, sensitivity:"base"})).map(b=>{
         const kod = b.kod || b.id;
         const s = budovaStats(b);
+        const adresa = b.adresa || b.nazov || "";
         return `<li><button class="fitem" data-b="${b.id}">
-        <span class="fname">${esc(kod)}</span>
+        <span class="fname">${esc(kod)}${adresa ? `<span class="fadresa">${esc(adresa)}</span>` : ""}</span>
         <span class="fdir">${s.motivov} motívov · ${s.diel} diel</span>
       </button></li>`;
       }).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne domy.</div>`}
