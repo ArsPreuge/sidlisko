@@ -574,6 +574,10 @@ async function boot(){
   map.addLayer({id:"buildings-active-line", type:"line", source:"buildings",
     filter:["==",["get","id"], "__none__"],
     paint:{"line-color":"#14161a", "line-width":3}});
+  // zvýraznenie domu pri prechode myšou nad riadkom v zozname budov
+  map.addLayer({id:"buildings-hover-fill", type:"fill", source:"buildings",
+    filter:["==",["get","id"], "__none__"],
+    paint:{"fill-color":"#d0342c", "fill-opacity":0.9}});
   renderZateplenieLegend();
   renderEditModeToggle();
 
@@ -715,6 +719,7 @@ function etapyToggle_(e){
   refreshBuildingColors();
 }
 function refreshMapSelection(){
+  zvyrazniDom(null);
   map.setFilter("buildings-active-fill", ["==",["get","id"], S.route.budova||"__none__"]);
   map.setFilter("buildings-active-line", ["==",["get","id"], S.route.budova||"__none__"]);
   map.getSource("facades") && map.getSource("facades").setData(facadesFC());
@@ -1244,6 +1249,14 @@ function renderBudovyList(){
       }).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne domy.</div>`}
   </div>`;
   wire();
+  panel.querySelectorAll(".list .fitem[data-b]").forEach(el=>{
+    el.addEventListener("mouseenter", ()=> zvyrazniDom(el.dataset.b));
+    el.addEventListener("mouseleave", ()=> zvyrazniDom(null));
+  });
+}
+function zvyrazniDom(id){
+  if(map && map.getLayer && map.getLayer("buildings-hover-fill"))
+    map.setFilter("buildings-hover-fill", ["==",["get","id"], id||"__none__"]);
 }
 function renderUmelciList(){
   const editing = !!S.umelciEdit;
