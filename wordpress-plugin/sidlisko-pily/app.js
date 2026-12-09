@@ -840,16 +840,13 @@ function closeDetail(){
 }
 /* Zväčšenie fotky: ikonka v pravom hornom rohu každej fotky otvorí fotku
    (aj s bodkami diel) veľkú v strede stránky. Zavrie sa krížikom, Esc alebo klikom mimo. */
-const IKONA_ZVACSIT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
 function pridajZvacsenieFotiek(){
+  // klik na fotku mimo bodiek ju zväčší (v režime označovania diel klik pridáva bodku)
   appRoot.querySelectorAll(".photo-wrap").forEach(wrap=>{
-    if(wrap.querySelector(".zoom-btn") || !wrap.querySelector("img")) return;
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "zoom-btn";
-    btn.title = "Zväčšiť fotku"; btn.setAttribute("aria-label", "Zväčšiť fotku");
-    btn.innerHTML = IKONA_ZVACSIT;
-    btn.addEventListener("click", e=>{ e.stopPropagation(); e.preventDefault(); otvorNahlad(wrap); });
-    wrap.appendChild(btn);
+    const img = wrap.querySelector("img");
+    if(!img || wrap.dataset.zoom) return;
+    wrap.dataset.zoom = "1";
+    img.addEventListener("click", ()=>{ if(!wrap.classList.contains("adding")) otvorNahlad(wrap); });
   });
 }
 function zavriNahlad(){
@@ -863,8 +860,8 @@ function otvorNahlad(wrap){
   box.className = "lightbox";
   const kopia = wrap.cloneNode(true);
   kopia.removeAttribute("id");
+  delete kopia.dataset.zoom;
   kopia.classList.remove("adding");
-  kopia.querySelectorAll(".zoom-btn").forEach(x=>x.remove());
   kopia.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
   // klik na bodku vo veľkom náhľade otvorí dielo (ako na malej fotke)
   kopia.querySelectorAll(".vmark").forEach(d=>{
