@@ -1245,11 +1245,10 @@ function renderBudovyList(){
     <h2 class="title">Budovy <span class="kod">${n}</span></h2>
     ${MOZE_UPRAVOVAT ? `<details class="obrysy-box"><summary class="hint" style="cursor:pointer">Prevziať opravené obrysy domov z Mapboxu</summary>
       <div class="row" style="margin-top:8px">
-        <button class="tool" id="sp-obrysy-mapa">Z mapy</button>
         <button class="tool" id="sp-obrysy-subor">Zo súboru GeoJSON</button>
         <input type="file" id="sp-obrysy-input" accept=".geojson,.json,application/geo+json,application/json" hidden>
       </div>
-      <p class="hint">Najprv sa ukáže prehľad zmien, uloží sa až po potvrdení.</p>
+      <p class="hint">Súbor stiahneš v Mapboxe: Data Workbench → Legacy datasets → menu pri datasete s budovami → Download (GeoJSON). Najprv sa ukáže prehľad zmien, uloží sa až po potvrdení.</p>
     </details>` : ""}
     ${n ? `<ul class="list">${DATA.budovy.slice().sort((x,y)=>String(x.kod||x.id).localeCompare(String(y.kod||y.id), "sk", {numeric:true, sensitivity:"base"})).map(b=>{
         const kod = b.kod || b.id;
