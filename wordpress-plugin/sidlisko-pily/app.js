@@ -323,7 +323,7 @@ function buildingsFC(){
     type:"FeatureCollection",
     features: DATA.budovy.map(b=>({
       type:"Feature",
-      properties:{ id:b.id, kod:b.kod, farba: zateplenieFarba(b.zateplenie) },
+      properties:{ id:b.id, kod:b.kod, farba: ZATEPLENIE_ZOBRAZIT ? zateplenieFarba(b.zateplenie) : "#14161a" },
       geometry:{ type:"Polygon", coordinates:[[...b.poly, b.poly[0]]] }
     }))
   };
@@ -392,7 +392,7 @@ async function boot(){
   map.addSource("facades", {type:"geojson", data:facadesFC()});
 
   map.addLayer({id:"buildings-fill", type:"fill", source:"buildings",
-    paint:{"fill-color":["get","farba"], "fill-opacity":0.75}});
+    paint:{"fill-color":["get","farba"], "fill-opacity":ZATEPLENIE_ZOBRAZIT ? 0.75 : 0.55}});
   map.addLayer({id:"buildings-line", type:"line", source:"buildings",
     paint:{"line-color":"#14161a", "line-width":1}});
   map.addLayer({id:"buildings-active-fill", type:"fill", source:"buildings",
@@ -476,9 +476,12 @@ wireTabs();
 
 function refreshBuildingColors(){
   if(map && map.getSource("buildings")) map.getSource("buildings").setData(buildingsFC());
+  if(map && map.getLayer && map.getLayer("buildings-fill")) map.setPaintProperty("buildings-fill", "fill-opacity", ZATEPLENIE_ZOBRAZIT ? 0.75 : 0.55);
   renderZateplenieLegend();
 }
 // Legenda farieb domov podľa stavu zateplenia (v ľavom hornom rohu mapy).
+// Prepínač „Zateplenie“: vypnutý = všetky domy čierne a legenda skrytá.
+let ZATEPLENIE_ZOBRAZIT = false;
 function renderZateplenieLegend(){
   const viewport = document.getElementById("sp-viewport");
   if(!viewport) return;
@@ -492,9 +495,14 @@ function renderZateplenieLegend(){
   const pocet = h => DATA.budovy.filter(b=>b.zateplenie===h).length;
   const neznamych = DATA.budovy.filter(b=>!ZATEPLENIE_MOZNOSTI.includes(b.zateplenie)).length;
   const item = (farba, text, n) => `<li><span class="sw" style="background:${farba}"></span>${esc(text)} <span class="n">${n}</span></li>`;
-  const otvorena = el.dataset.init ? el.querySelector("details")?.open : window.innerWidth > 900;
-  el.dataset.init = "1";
-  let html = `<details${otvorena?" open":""}><summary>Zateplenie</summary>`, skupina = null;
+  let html = `<label class="zat-toggle"><input type="checkbox" data-zat-toggle${ZATEPLENIE_ZOBRAZIT?" checked":""}><span class="track"></span>Zateplenie</label>`;
+  if(!ZATEPLENIE_ZOBRAZIT){
+    el.innerHTML = html;
+    el.querySelector("[data-zat-toggle]").onchange = zateplenieToggle;
+    return;
+  }
+  let skupina = null;
+  html += `<div class="items">`;
   ZATEPLENIE_STAVY.forEach(z=>{
     if(z.skupina !== skupina){
       if(skupina !== null) html += `</ul>`;
@@ -506,8 +514,13 @@ function renderZateplenieLegend(){
   });
   html += `</ul>`;
   if(neznamych) html += `<ul>${item(ZATEPLENIE_NEZNAME_FARBA, "nezistené", neznamych)}</ul>`;
-  html += `</details>`;
+  html += `</div>`;
   el.innerHTML = html;
+  el.querySelector("[data-zat-toggle]").onchange = zateplenieToggle;
+}
+function zateplenieToggle(e){
+  ZATEPLENIE_ZOBRAZIT = !!e.target.checked;
+  refreshBuildingColors();
 }
 function refreshMapSelection(){
   map.setFilter("buildings-active-fill", ["==",["get","id"], S.route.budova||"__none__"]);

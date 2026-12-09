@@ -61,6 +61,17 @@
   color:var(--ink);background:rgba(255,255,255,.92);border:1px solid var(--line);padding:7px 10px;
   max-width:calc(100% - 28px);line-height:1.5;
 }
+.sidlisko-pily-app .zat-toggle{
+  display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+  font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:12px;
+}
+.sidlisko-pily-app .zat-toggle input{position:absolute;opacity:0;pointer-events:none}
+.sidlisko-pily-app .zat-toggle .track{position:relative;width:28px;height:16px;border-radius:8px;background:#c9c6bf;transition:background .15s;flex:none}
+.sidlisko-pily-app .zat-toggle .track::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+.sidlisko-pily-app .zat-toggle input:checked + .track{background:var(--ink)}
+.sidlisko-pily-app .zat-toggle input:checked + .track::after{left:14px}
+.sidlisko-pily-app .zat-toggle input:focus-visible + .track{outline:2px solid var(--survey);outline-offset:2px}
+.sidlisko-pily-app .map-legend .items{margin-top:4px}
 .sidlisko-pily-app .map-legend summary{
   cursor:pointer;font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:12px;
 }
