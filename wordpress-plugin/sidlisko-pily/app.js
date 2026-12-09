@@ -1292,24 +1292,26 @@ function renderBudovyList(){
    ========================================================================= */
 const normText = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const normKod = k => normText(k).replace(/\s+/g,"").replace(/(^|[^0-9])0+(?=\d)/g,"$1");
-function vonkajsiRing(geom){
-  if(!geom) return null;
+// všetky vonkajšie obrysy (MultiPolygon = viac častí), najväčší prvý
+function ringy(geom){
+  if(!geom) return [];
   let rings = [];
   if(geom.type==="Polygon") rings = [geom.coordinates[0]];
   else if(geom.type==="MultiPolygon") rings = geom.coordinates.map(p=>p[0]);
-  else return null;
+  else return [];
   const plocha = r => { const l = toLocalPoly(r); let a=0; for(let i=0;i<l.length;i++){ const p=l[i], q=l[(i+1)%l.length]; a += p[0]*q[1]-q[0]*p[1]; } return Math.abs(a/2); };
-  rings = rings.filter(r=>r && r.length>=4).sort((x,y)=>plocha(y)-plocha(x));
-  if(!rings.length) return null;
-  let r = rings[0].map(p=>[+p[0], +p[1]]);
-  const a = r[0], z = r[r.length-1];
-  if(a[0]===z[0] && a[1]===z[1]) r = r.slice(0,-1);
-  // vynechá takmer zhodné po sebe idúce body (< 5 cm)
-  const out = [];
-  r.forEach(p=>{ if(!out.length || llDistanceMeters(out[out.length-1], p, p[0], p[1]) > 0.05) out.push(p); });
-  if(out.length>2 && llDistanceMeters(out[0], out[out.length-1], out[0][0], out[0][1]) <= 0.05) out.pop();
-  return out.length >= 3 ? out : null;
+  return rings.filter(r=>r && r.length>=4).sort((x,y)=>plocha(y)-plocha(x)).map(r0=>{
+    let r = r0.map(p=>[+p[0], +p[1]]);
+    const a = r[0], z = r[r.length-1];
+    if(a[0]===z[0] && a[1]===z[1]) r = r.slice(0,-1);
+    // vynechá takmer zhodné po sebe idúce body (< 5 cm)
+    const out = [];
+    r.forEach(p=>{ if(!out.length || llDistanceMeters(out[out.length-1], p, p[0], p[1]) > 0.05) out.push(p); });
+    if(out.length>2 && llDistanceMeters(out[0], out[out.length-1], out[0][0], out[0][1]) <= 0.05) out.pop();
+    return out.length >= 3 ? out : null;
+  }).filter(Boolean);
 }
+function vonkajsiRing(geom){ return ringy(geom)[0] || null; }
 function kodZVlastnosti(props, fid){
   const p = props || {};
   const kluc = Object.keys(p).find(k=> ["id","kod","kód","oznacenie","označenie","cislo","číslo","name","nazov","názov"].includes(k.toLowerCase()));
@@ -1320,37 +1322,89 @@ function obrysyZGeoJSON(gj){
   const feats = gj && gj.type==="FeatureCollection" ? gj.features : (gj && gj.type==="Feature" ? [gj] : null);
   if(!feats) throw new Error("Nie je to GeoJSON so zoznamom objektov (FeatureCollection).");
   const out = [];
-  feats.forEach(f=>{ const ring = vonkajsiRing(f.geometry); if(ring) out.push({kod: kodZVlastnosti(f.properties, f.id), poly: ring}); });
+  feats.forEach(f=>{ const kod = kodZVlastnosti(f.properties, f.id); ringy(f.geometry).forEach(ring=> out.push({kod, poly: ring})); });
   if(!out.length) throw new Error("V súbore nie sú žiadne polygóny.");
   return out;
+}
+// dlaždice mapy (web mercator)
+function dlazdica(ll, z){
+  const n = Math.pow(2, z), lat = ll[1]*Math.PI/180;
+  return [(ll[0]+180)/360*n, (1 - Math.log(Math.tan(lat) + 1/Math.cos(lat))/Math.PI)/2*n];
+}
+function zDlazdice(x, y, z){
+  const n = Math.pow(2, z);
+  return [x/n*360-180, Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI];
+}
+// kúsok „a“ je celý obsiahnutý v „b“ (iná dlaždica ho orezala)
+function obsiahnuty(a, b){ return a.every(p=> bodVPolygone(p, b) || vzdialenostOdObrysu(p, b) <= 0.3); }
+function dotykajuSa(a, b){ return a.some(p=> bodVPolygone(p, b) || vzdialenostOdObrysu(p, b) <= 0.5) || b.some(p=> bodVPolygone(p, a) || vzdialenostOdObrysu(p, a) <= 0.5); }
+function vycistiKusy(kusy){
+  const kl = k => k.poly.map(p=>p[0].toFixed(7)+","+p[1].toFixed(7)).join(";");
+  let u = kusy.filter((k,i)=> kusy.findIndex(x=>kl(x)===kl(k))===i);
+  u = u.filter((k,i)=> !u.some((x,j)=> j!==i && obsiahnuty(k.poly, x.poly) && !(obsiahnuty(x.poly, k.poly) && j>i)));
+  return u;
 }
 async function obrysyZMapy(){
   if(!map || !map.getStyle) throw new Error("Mapa nie je načítaná.");
   const vrstvy = (map.getStyle().layers||[]).filter(l=> l.source && l["source-layer"] && /budov/.test(normText(l.id + " " + l["source-layer"])));
   if(!vrstvy.length) throw new Error("V mape sa nenašla vrstva s budovami (napr. „Budovy_sidliska“). Skús to zo súboru GeoJSON.");
-  // celé sídlisko v jednej dlaždici s dostatočnou presnosťou: priblíženie 14
-  const pred = {center: map.getCenter(), zoom: map.getZoom()};
-  const vsetky = DATA.budovy.flatMap(b=>b.poly);
-  const bb = bboxLL(vsetky);
-  map.jumpTo({center: [(bb[0][0]+bb[1][0])/2, (bb[0][1]+bb[1][1])/2], zoom: 14});
-  await new Promise(res=>{ let hotovo=false; const k=()=>{ if(!hotovo){ hotovo=true; res(); } }; map.once("idle", k); setTimeout(k, 8000); });
-  const skupiny = new Map();
-  vrstvy.forEach(l=>{
-    map.querySourceFeatures(l.source, {sourceLayer: l["source-layer"]}).forEach(f=>{
-      const ring = vonkajsiRing(f.geometry); if(!ring) return;
-      const kod = kodZVlastnosti(f.properties, f.id);
-      const kluc = (f.id!==undefined ? "id:"+f.id : "") || ("kod:"+kod) || JSON.stringify(ring[0]);
-      if(!skupiny.has(kluc)) skupiny.set(kluc, []);
-      skupiny.get(kluc).push({kod, poly: ring});
-    });
-  });
-  map.jumpTo(pred);
+  const pred = {center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing ? map.getBearing() : 0, pitch: map.getPitch ? map.getPitch() : 0};
+  const bb = bboxLL(DATA.budovy.flatMap(b=>b.poly));
+  const bbX = [[bb[0][0]-0.002, bb[0][1]-0.0015], [bb[1][0]+0.002, bb[1][1]+0.0015]];
+  // rozsah priblížení, ktoré zdroj naozaj obsahuje
+  let minZ = 0, maxZ = 16;
+  vrstvy.forEach(l=>{ const src = map.getSource(l.source) || {}; if(src.minzoom!=null) minZ = Math.max(minZ, src.minzoom); if(src.maxzoom!=null) maxZ = Math.min(22, Math.max(src.maxzoom, 0)); });
+  maxZ = Math.max(minZ, Math.min(maxZ, 18));
+  // najvyššie priblíženie, kde je celé sídlisko v jednej dlaždici (tam sa nič neoreže)
+  let zJedna = null;
+  for(let z = maxZ; z >= minZ; z--){
+    const t0 = dlazdica(bbX[0], z), t1 = dlazdica(bbX[1], z);
+    if(Math.floor(t0[0])===Math.floor(t1[0]) && Math.floor(t0[1])===Math.floor(t1[1])){ zJedna = z; break; }
+  }
+  const zoomy = [...new Set([maxZ, maxZ-1, 14, zJedna].filter(z=> z!=null && z>=minZ && z<=maxZ))].sort((x,y)=>y-x);
+  const pockaj = ()=> new Promise(res=>{ let hotovo=false; const k=()=>{ if(!hotovo){ hotovo=true; res(); } }; map.once("idle", k); setTimeout(k, 8000); });
+  const poZoome = {};
+  try{
+    for(const z of zoomy){
+      const skupiny = new Map();
+      const t0 = dlazdica([bbX[0][0], bbX[1][1]], z), t1 = dlazdica([bbX[1][0], bbX[0][1]], z);
+      for(let x = Math.floor(t0[0]); x <= Math.floor(t1[0]); x++){
+        for(let y = Math.floor(t0[1]); y <= Math.floor(t1[1]); y++){
+          map.jumpTo({center: zDlazdice(x+0.5, y+0.5, z), zoom: z + 0.01, bearing: 0, pitch: 0});
+          await pockaj();
+          vrstvy.forEach(l=>{
+            map.querySourceFeatures(l.source, {sourceLayer: l["source-layer"]}).forEach(f=>{
+              const kod = kodZVlastnosti(f.properties, f.id);
+              ringy(f.geometry).forEach(ring=>{
+                const kluc = (f.id!==undefined && f.id!==null ? "id:"+f.id : "") || (kod ? "kod:"+kod : "") || ("bez:" + z + ":" + JSON.stringify(ring[0]));
+                if(!skupiny.has(kluc)) skupiny.set(kluc, []);
+                skupiny.get(kluc).push({kod, poly: ring});
+              });
+            });
+          });
+        }
+      }
+      poZoome[z] = skupiny;
+    }
+  } finally {
+    map.jumpTo(pred);
+  }
+  const kluce = new Set(); zoomy.forEach(z=> poZoome[z].forEach((v,k)=>kluce.add(k)));
   const out = [];
   let rozdelene = 0;
-  skupiny.forEach(kusy=>{
-    // ten istý dom môže byť rozrezaný hranicou dlaždice – vtedy sa radšej preskočí
-    const unik = kusy.filter((k,i)=> kusy.findIndex(x=>JSON.stringify(x.poly)===JSON.stringify(k.poly))===i);
-    if(unik.length===1) out.push(unik[0]); else rozdelene++;
+  kluce.forEach(k=>{
+    if(k.startsWith("bez:") && !k.startsWith("bez:" + zoomy[0] + ":")) return; // bez označenia: len z najpresnejšieho priblíženia
+    const ref = zJedna!=null && poZoome[zJedna] && poZoome[zJedna].get(k) ? vycistiKusy(poZoome[zJedna].get(k)) : null;
+    let vysledok = null;
+    for(const z of zoomy){
+      const kusy = poZoome[z].get(k); if(!kusy) continue;
+      const u = vycistiKusy(kusy);
+      if(z===zJedna){ vysledok = u; break; }
+      // rovnaký počet častí ako v celej dlaždici = nič nie je orezané hranicou dlaždice
+      if(ref ? (u.length===ref.length && u.every(x=> ref.some(r=> prekryv(x.poly, r.poly) >= 0.8)))
+             : (u.length===1 || u.every((x,i)=> u.every((y,j)=> i===j || !dotykajuSa(x.poly, y.poly))))){ vysledok = u; break; }
+    }
+    if(vysledok) out.push(...vysledok); else rozdelene++;
   });
   if(!out.length) throw new Error("Vo vrstve „" + vrstvy.map(l=>l.id).join(", ") + "“ sa nenašli žiadne polygóny.");
   out.rozdelene = rozdelene;
@@ -1406,26 +1460,28 @@ function najdiNovuStranu(edgeLL, poly){
 function pripravObrysy(nove, zdroj){
   const vyuzite = new Set();
   const zmeny = [], rovnake = [], nove_domy = [];
+  // všetky možné dvojice (nový obrys, dom v pasporte), najlepšie zhody sa priradia ako prvé –
+  // keď je dom rozdelený na dve časti, starý dom dostane väčšiu/lepšie sediacu časť, druhá je nový dom
+  const dvojice = [];
   nove.forEach((n, idx)=>{
     const nk = normKod(n.kod);
-    // zhoda podľa označenia platí len vtedy, keď dom leží na tom istom mieste
-    // (ID v Mapboxe môže byť aj obyčajné poradové číslo)
     const bbN = bboxLL(n.poly);
-    const blizko = x => { const q = bboxLL(x.poly); return !(q[1][0] < bbN[0][0]-0.0005 || q[0][0] > bbN[1][0]+0.0005 || q[1][1] < bbN[0][1]-0.0004 || q[0][1] > bbN[1][1]+0.0004); };
-    let b = nk ? DATA.budovy.find(x=> normKod(x.kod) === nk && !vyuzite.has(x.id) && blizko(x) && prekryv(n.poly, x.poly) >= 0.3) : null;
-    let podla = b ? "označenia" : "";
-    if(!b){
-      let najl = 0;
-      DATA.budovy.forEach(x=>{
-        if(vyuzite.has(x.id) || !blizko(x)) return;
-        const pr = prekryv(n.poly, x.poly);
-        if(pr > najl){ najl = pr; b = x; }
-      });
-      if(najl < 0.5) b = null;
-      if(b) podla = "polohy";
-    }
-    if(!b){ nove_domy.push(n); return; }
-    vyuzite.add(b.id);
+    DATA.budovy.forEach(x=>{
+      const q = bboxLL(x.poly);
+      if(q[1][0] < bbN[0][0]-0.0005 || q[0][0] > bbN[1][0]+0.0005 || q[1][1] < bbN[0][1]-0.0004 || q[0][1] > bbN[1][1]+0.0004) return;
+      const pr = prekryv(n.poly, x.poly);
+      // zhoda podľa označenia platí len vtedy, keď dom leží na tom istom mieste (ID môže byť aj poradové číslo)
+      const kodom = !!nk && normKod(x.kod) === nk && pr >= 0.3;
+      if(kodom || pr >= 0.5) dvojice.push({idx, b: x, pr, kodom, skore: pr + (kodom ? 1 : 0)});
+    });
+  });
+  dvojice.sort((p, q)=> q.skore - p.skore);
+  const prir = {};
+  dvojice.forEach(d=>{ if(prir[d.idx] || vyuzite.has(d.b.id)) return; prir[d.idx] = d; vyuzite.add(d.b.id); });
+  nove.forEach((n, idx)=>{
+    const d = prir[idx];
+    if(!d){ nove_domy.push(n); return; }
+    const b = d.b, podla = d.kodom ? "označenia" : "polohy";
     if(rovnakyTvar(b.poly, n.poly)){ rovnake.push(b); return; }
     // premapovanie priečelí na nový obrys
     const priradenie = [];
