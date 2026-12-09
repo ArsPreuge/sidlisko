@@ -216,3 +216,10 @@
   opacity:1;resize:none;appearance:none;-webkit-appearance:none;cursor:default;padding-left:0;
 }
 .sidlisko-pily-app.edit-off input[type=color]:disabled{pointer-events:none}
+
+/* Ikonové tlačidlá pod fotkou priečelia */
+.sidlisko-pily-app .icon-row{align-items:center;gap:8px}
+.sidlisko-pily-app .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;letter-spacing:0}
+.sidlisko-pily-app .icon-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sidlisko-pily-app .icon-btn:hover{color:var(--survey);border-color:var(--survey)}
+.sidlisko-pily-app .icon-btn[aria-pressed="true"]:hover{color:var(--paper)}

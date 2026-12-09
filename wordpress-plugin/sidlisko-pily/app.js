@@ -1484,9 +1484,11 @@ function renderPriecelie(b, f, activeVid){
     </div>
     ${editing ? `
     <input type="file" id="sp-upload-foto" accept="image/*" hidden>
-    <div class="row">
-      <button class="btn ghost" id="sp-btn-upload-foto">${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}</button>
-      ${f.fotoUrl ? `<button class="tool" id="sp-btn-adding" aria-pressed="${!!adding}">${adding?"Ukončiť označovanie":"+ Označiť diela"}</button>` : ""}
+    <div class="row icon-row">
+      <button class="btn ghost icon-btn" id="sp-btn-upload-foto" title="${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}" aria-label="${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}">${IKONA.foto}</button>
+      ${f.fotoUrl ? `<button class="btn ghost icon-btn" id="sp-btn-adding" aria-pressed="${!!adding}" title="${adding?"Ukončiť označovanie":"Označiť diela na fotke"}" aria-label="${adding?"Ukončiť označovanie":"Označiť diela na fotke"}">${IKONA.oznacit}</button>` : ""}
+      <span style="flex:1"></span>
+      <button class="btn warn icon-btn" id="del-f" title="Zrušiť toto priečelie" aria-label="Zrušiť toto priečelie">${IKONA.zmazat}</button>
     </div>
     ${f.fotoUrl && adding ? `
     <div class="row" style="align-items:center">
@@ -1510,11 +1512,10 @@ function renderPriecelie(b, f, activeVid){
     </details>
     <p class="hint">Vyber motív a klikaj priamo na fotku – každý klik pridá ďalšie dielo tohto motívu (001.2.1, 001.2.2 …). Motív môžeš kedykoľvek prepnúť.</p>
     ` : ""}
-    <div class="row" style="margin-top:12px">
+    ${f.unresolved ? `<div class="row" style="margin-top:12px">
       <button class="btn ghost" id="sp-btn-reassign" aria-pressed="${reassigning}">${reassigning?"Zrušiť presun":"Presunúť na inú stranu domu"}</button>
-    </div>
+    </div>` : ""}
     ${reassigning ? miniPlan(b, f.id, "Klikni na stranu domu, kam chceš toto priečelie (aj s jeho motívmi) presunúť.") : ""}
-    <div class="row" style="margin-top:12px"><button class="btn warn" id="del-f">Zrušiť toto priečelie</button></div>
     ` : ""}
 
     <h3 class="sec">Motívy na tomto priečelí</h3>
@@ -1523,6 +1524,11 @@ function renderPriecelie(b, f, activeVid){
   wire(b,f);
   wirePriecelie(b,f);
 }
+const IKONA = {
+  foto: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`,
+  oznacit: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><path d="M12 8v5M9.5 10.5h5"/></svg>`,
+  zmazat: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>`
+};
 function wirePriecelie(b, f){
   wireUpload(panel.querySelector("#sp-btn-upload-foto"), panel.querySelector("#sp-upload-foto"), async (file)=>{
     const url = await uploadToStorage(file);
