@@ -484,6 +484,21 @@ const appRoot = panel.closest(".sidlisko-pily-app") || document;
 
 const DEFAULT_CENTER = [18.6045, 48.7715];
 let map;
+// šírka panelov vpravo, ktoré prekrývajú mapu (px) – pri centrovaní sa s ňou počíta
+let PANELY_SIRKA = 0;
+function sirkaPanelov(){
+  const vp = document.getElementById("sp-viewport");
+  if(!vp || window.innerWidth <= 900) return 0;
+  const r = vp.getBoundingClientRect();
+  const lavy = ["sp-detail","sp-mid","sp-panel"].map(id=>document.getElementById(id))
+    .filter(el=> el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== "none")
+    .map(el=> el.getBoundingClientRect().left);
+  return lavy.length ? Math.max(0, Math.round(r.right - Math.min(...lavy))) : 0;
+}
+const odsad = p => { const w = sirkaPanelov(); const vp = document.getElementById("sp-viewport");
+  // keď je voľnej mapy málo, zmenší sa okraj, aby sa fitBounds nezasekol
+  const volne = vp ? vp.clientWidth - w : 1000; const q = Math.max(10, Math.min(p, Math.floor((volne - 80)/2)));
+  return {top:q, bottom:q, left:q, right:q + w}; };
 let hoveredEdgeIndex = null;
 
 function computeFitBounds(){
@@ -564,18 +579,10 @@ async function boot(){
   // nezávisle od toho, či je štýl v Studiu zverejnený
   // panely vpravo prekrývajú mapu (sú priehľadné) – stred mapy a ovládanie sa posunú do voľnej časti
   const upravOdsadenie = ()=>{
-    const vp = document.getElementById("sp-viewport");
-    if(!vp || !map) return;
-    let sirka = 0;
-    if(window.innerWidth > 900){
-      const r = vp.getBoundingClientRect();
-      const lavy = ["sp-detail","sp-mid","sp-panel"].map(id=>document.getElementById(id))
-        .filter(el=> el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== "none")
-        .map(el=> el.getBoundingClientRect().left);
-      if(lavy.length) sirka = Math.max(0, Math.round(r.right - Math.min(...lavy)));
-    }
+    if(!map) return;
+    const sirka = sirkaPanelov();
     if(appRoot.style) appRoot.style.setProperty("--panely", sirka + "px");
-    if(map.setPadding && (!map.getPadding || map.getPadding().right !== sirka)) map.setPadding({top:0, bottom:0, left:0, right:sirka});
+    PANELY_SIRKA = sirka;
   };
   let odsadenieCaka = false;
   const naplanujOdsadenie = ()=>{ if(odsadenieCaka) return; odsadenieCaka = true; requestAnimationFrame(()=>{ odsadenieCaka = false; upravOdsadenie(); }); };
@@ -588,7 +595,7 @@ async function boot(){
   });
 
   map.on("load", ()=>{
-  if(fitBounds) map.fitBounds(fitBounds, {padding:60, duration:0});
+  if(fitBounds) map.fitBounds(fitBounds, {padding:odsad(60), duration:0});
   map.addSource("buildings", {type:"geojson", data:buildingsFC()});
   map.addSource("labels", {type:"geojson", data:labelsFC()});
   map.addSource("facades", {type:"geojson", data:facadesFC()});
@@ -783,7 +790,7 @@ function go(budovaId, prieceleId, vyskytId, opts){
   render();
   if(budovaId && zmenaBudovy && !opts.noFit && map){
     const b = DATA.budovy.find(x=>x.id===budovaId);
-    if(b) map.fitBounds(bboxLL(b.poly), {padding:140, maxZoom:19, duration:600});
+    if(b) map.fitBounds(bboxLL(b.poly), {padding:odsad(100), maxZoom:19, duration:600});
   }
   panel.scrollTop = 0;
 }
@@ -1567,7 +1574,7 @@ function renderObrysyNahlad(){
     const z = o.zmeny.find(x=>x.b.id===el.dataset.obrysB);
     el.addEventListener("mouseenter", ()=>{ zvyrazniDom(el.dataset.obrysB); ukazNovy(z && z.poly); });
     el.addEventListener("mouseleave", ()=>{ zvyrazniDom(null); ukazNovy(null); });
-    el.onclick = ()=>{ if(map && z) map.fitBounds(bboxLL(z.poly.concat(z.b.poly)), {padding:120, maxZoom:19, duration:500}); };
+    el.onclick = ()=>{ if(map && z) map.fitBounds(bboxLL(z.poly.concat(z.b.poly)), {padding:odsad(100), maxZoom:19, duration:500}); };
   });
   const ch = panel.querySelector("#sp-obrysy-pridat");
   if(ch) ch.onchange = ()=>{ o.pridatNove = ch.checked; };
