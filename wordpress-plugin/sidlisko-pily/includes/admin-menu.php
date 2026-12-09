@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) exit;
 /** Zoznam položiek sekcie: názov v menu => známe adresy (slug) stránky. */
 function sidlisko_pily_menu_skupina() {
     return [
-        'Sídlisko Píly' => ['sidlisko-pily'],
+        'Pasport'       => ['sidlisko-pily'],
         'AR Galéria'    => [],
         'Prechádzky'    => [],
         'Merch'         => [],

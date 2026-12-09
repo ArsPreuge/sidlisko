@@ -290,7 +290,7 @@ function sidlisko_pily_rest_import(WP_REST_Request $req) {
 
 /* ---------- stránka v administrácii: Sídlisko Píly (v sekcii Ars Preuge v ľavom menu) ---------- */
 add_action('admin_menu', function () {
-    add_menu_page('Sídlisko Píly – údaje', 'Sídlisko Píly', 'manage_options', 'sidlisko-pily', 'sidlisko_pily_admin_stranka', 'dashicons-building');
+    add_menu_page('Pasport – údaje', 'Pasport', 'manage_options', 'sidlisko-pily', 'sidlisko_pily_admin_stranka', 'dashicons-building');
 });
 
 function sidlisko_pily_admin_stranka() {
