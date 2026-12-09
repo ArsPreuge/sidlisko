@@ -1503,7 +1503,7 @@ function renderPriecelie(b, f, activeVid, root){
   const smerNazov = SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer] + " priečelie" : "priečelie";
   panel.innerHTML = `<div class="pad">
     ${vStlpci ? `<p class="eyebrow">Priečelie ${esc(facadeLabel(b,f))} · dom ${esc(b.kod||b.id)}</p>
-      <h2 class="title" style="font-size:22px">${esc(f.nazov || smerNazov)}</h2>` : budovaTabsHtml(b, "priecelia")}
+      ` : budovaTabsHtml(b, "priecelia")}
     ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a diela zostali zachované — oprav ho cez ceruzku pri priečelí.</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
     <div class="row" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
