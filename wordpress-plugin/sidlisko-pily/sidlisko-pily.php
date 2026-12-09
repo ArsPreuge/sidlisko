@@ -1,14 +1,16 @@
 <?php
 /**
  * Plugin Name: Sídlisko Píly – pasport budov
- * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, dáta v Supabase) cez shortcode [sidlisko_pily].
- * Version: 2.57.1
+ * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, údaje uložené vo WordPresse) cez shortcode [sidlisko_pily].
+ * Version: 3.0.0
  * Author: Ars Preuge
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SIDLISKO_PILY_VERSION', '2.57.1');
+define('SIDLISKO_PILY_VERSION', '3.0.0');
+
+require_once plugin_dir_path(__FILE__) . 'includes/udaje.php';
 
 /**
  * Je aktuálna stránka stránkou pasportu (obsahuje shortcode [sidlisko_pily])?
@@ -58,6 +60,15 @@ function sidlisko_pily_enqueue_assets() {
 
     wp_register_script('sidlisko-pily-app-js', false, ['sidlisko-pily-mapbox-js', 'sidlisko-pily-supabase-js'], SIDLISKO_PILY_VERSION, true);
     wp_enqueue_script('sidlisko-pily-app-js');
+    // Nastavenia pre appku: odkiaľ čítať a kam zapisovať údaje, a či môže tento návštevník upravovať.
+    $importovane = sidlisko_pily_importovane();
+    $cfg = [
+        'rest'        => esc_url_raw(rest_url('sidlisko-pily/v1/')),
+        'importovane' => $importovane,
+        'mozeUpravovat' => $importovane && sidlisko_pily_moze_upravovat(),
+        'nonce'       => is_user_logged_in() ? wp_create_nonce('wp_rest') : '',
+    ];
+    wp_add_inline_script('sidlisko-pily-app-js', 'window.SIDLISKO_PILY_WP = ' . wp_json_encode($cfg) . ';', 'before');
     wp_add_inline_script('sidlisko-pily-app-js', sidlisko_pily_asset('app.js'));
 }
 add_action('wp_enqueue_scripts', 'sidlisko_pily_enqueue_assets');

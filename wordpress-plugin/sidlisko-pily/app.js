@@ -8,6 +8,34 @@ const STORAGE_BUCKET = "sidlisko-pily";
 
 const DATA = { budovy: [], motivy: [], umelci: [] };
 
+// Údaje sú vo WordPresse (plugin ich sprístupňuje cez REST API). Supabase sa
+// použije len vtedy, keď ešte neboli prenesené, alebo v samostatnej verzii (index.html).
+const WP = window.SIDLISKO_PILY_WP || null;
+const WP_DATA = !!(WP && WP.importovane);
+const MOZE_UPRAVOVAT = WP ? !!WP.mozeUpravovat : false;
+
+async function fetchAllRows(){
+  if(WP_DATA){
+    const r = await fetch(WP.rest + "data", {credentials:"same-origin", cache:"no-store"});
+    if(!r.ok) throw new Error("server odpovedal " + r.status);
+    const d = await r.json();
+    if(d.importovane){
+      const byName = (k)=> (a,b)=> String(a[k]||"").localeCompare(String(b[k]||""), "sk");
+      return [
+        {data: d.budovy||[]}, {data: d.priecelia||[]}, {data: d.vyskyty||[]},
+        {data: (d.motivy||[]).sort(byName("nazov"))}, {data: (d.umelci||[]).sort(byName("meno"))}
+      ];
+    }
+  }
+  return Promise.all([
+    sb.from("budovy").select("*"),
+    sb.from("priecelia").select("*"),
+    sb.from("vyskyty").select("*"),
+    sb.from("motivy").select("*").order("nazov"),
+    sb.from("umelci").select("*").order("meno")
+  ]);
+}
+
 async function loadFromSupabase(){
   const [
     {data: budovyRows, error: e1},
@@ -15,13 +43,7 @@ async function loadFromSupabase(){
     {data: vyskytyRows, error: e3},
     {data: motivyRows, error: e4},
     {data: umelciRows, error: e5}
-  ] = await Promise.all([
-    sb.from("budovy").select("*"),
-    sb.from("priecelia").select("*"),
-    sb.from("vyskyty").select("*"),
-    sb.from("motivy").select("*").order("nazov"),
-    sb.from("umelci").select("*").order("meno")
-  ]);
+  ] = await fetchAllRows();
   if(e1 || e2 || e3 || e4 || e5){
     alert("Nepodarilo sa načítať dáta z databázy: " + ((e1&&e1.message)||(e2&&e2.message)||(e3&&e3.message)||(e4&&e4.message)||(e5&&e5.message)));
     return;
@@ -102,29 +124,44 @@ function makeKeyedDebounce(fn, ms){
     timers[key] = setTimeout(()=>fn(...args), ms);
   };
 }
+// Jeden spoločný zápis: do WordPressu (len prihlásený s právom upravovať), inak do Supabase.
+let zapisChybaHlasena = false;
+async function dbWrite(op, tabulka, row, id){
+  let chyba = null;
+  if(WP_DATA){
+    try{
+      const r = await fetch(WP.rest + "zapis", {
+        method:"POST", credentials:"same-origin",
+        headers:{"Content-Type":"application/json", "X-WP-Nonce": WP.nonce || ""},
+        body: JSON.stringify({op, tabulka, row: row||null, id: id || (row && row.id)})
+      });
+      if(!r.ok){ const j = await r.json().catch(()=>({})); chyba = j.message || ("chyba " + r.status); }
+    }catch(err){ chyba = err.message; }
+  } else {
+    let q = sb.from(tabulka);
+    const res = op==="delete" ? await q.delete().eq("id", id)
+              : op==="update" ? await q.update(row).eq("id", row.id)
+              : await q.upsert(row);
+    if(res.error) chyba = res.error.message;
+  }
+  if(chyba){
+    console.error("Zápis do databázy zlyhal (" + tabulka + "):", chyba);
+    if(!zapisChybaHlasena){
+      zapisChybaHlasena = true;
+      alert("Zmenu sa nepodarilo uložiť: " + chyba + "\nSkontroluj, či si prihlásený vo WordPresse, a obnov stránku.");
+    }
+  }
+  return !chyba;
+}
 async function saveBudova(b){
-  // update (nie upsert): budovy sa v appke nikdy nevytvárajú, len importujú/upravujú.
-  // Keďže riadok zámerne neobsahuje "poly" (pozri budovaRow), upsert by pri vkladaní
-  // kandidátneho riadku zlyhal na "poly" NOT NULL - update tento stĺpec vôbec nerieši.
-  const {error} = await sb.from("budovy").update(budovaRow(b)).eq("id", b.id);
-  if(error) console.error("Uloženie domu zlyhalo:", error.message);
+  // update (nie upsert): budovy sa v appke nikdy nevytvárajú, len upravujú.
+  // Riadok zámerne neobsahuje "poly" (pozri budovaRow) – tvar domu sa nemení.
+  await dbWrite("update", "budovy", budovaRow(b));
 }
-async function savePriecelie(f, budovaId){
-  const {error} = await sb.from("priecelia").upsert(prieceliaRow(f, budovaId));
-  if(error) console.error("Uloženie priečelia zlyhalo:", error.message);
-}
-async function saveMotiv(m){
-  const {error} = await sb.from("motivy").upsert(motivRow(m));
-  if(error) console.error("Uloženie motívu zlyhalo:", error.message);
-}
-async function saveUmelec(u){
-  const {error} = await sb.from("umelci").upsert(umelecRow(u));
-  if(error) console.error("Uloženie umelca zlyhalo:", error.message);
-}
-async function saveVyskyt(v, prieceleId){
-  const {error} = await sb.from("vyskyty").upsert(vyskytRow(v, prieceleId));
-  if(error) console.error("Uloženie výskytu zlyhalo:", error.message);
-}
+async function savePriecelie(f, budovaId){ await dbWrite("upsert", "priecelia", prieceliaRow(f, budovaId)); }
+async function saveMotiv(m){ await dbWrite("upsert", "motivy", motivRow(m)); }
+async function saveUmelec(u){ await dbWrite("upsert", "umelci", umelecRow(u)); }
+async function saveVyskyt(v, prieceleId){ await dbWrite("upsert", "vyskyty", vyskytRow(v, prieceleId)); }
 function clearMotivFromVyskyty(motivId){
   DATA.budovy.forEach(b=> b.priecelia.forEach(f=> f.vyskyty.forEach(v=>{
     if(v.motivId===motivId){ v.motivId=""; saveVyskyt(v, f.id); }
@@ -135,23 +172,20 @@ const savePrieceliaDebounced = makeKeyedDebounce(savePriecelie, 700);
 const saveMotivDebounced = makeKeyedDebounce(saveMotiv, 500);
 const saveVyskytDebounced = makeKeyedDebounce(saveVyskyt, 700);
 const saveUmelecDebounced = makeKeyedDebounce(saveUmelec, 500);
-async function deletePrieceliaRemote(id){
-  const {error} = await sb.from("priecelia").delete().eq("id", id);
-  if(error) console.error("Zmazanie priečelia zlyhalo:", error.message);
-}
-async function deleteMotivRemote(id){
-  const {error} = await sb.from("motivy").delete().eq("id", id);
-  if(error) console.error("Zmazanie motívu zlyhalo:", error.message);
-}
-async function deleteUmelecRemote(id){
-  const {error} = await sb.from("umelci").delete().eq("id", id);
-  if(error) console.error("Zmazanie umelca zlyhalo:", error.message);
-}
-async function deleteVyskytRemote(id){
-  const {error} = await sb.from("vyskyty").delete().eq("id", id);
-  if(error) console.error("Zmazanie výskytu zlyhalo:", error.message);
-}
+async function deletePrieceliaRemote(id){ await dbWrite("delete", "priecelia", null, id); }
+async function deleteMotivRemote(id){ await dbWrite("delete", "motivy", null, id); }
+async function deleteUmelecRemote(id){ await dbWrite("delete", "umelci", null, id); }
+async function deleteVyskytRemote(id){ await dbWrite("delete", "vyskyty", null, id); }
 async function uploadToStorage(file){
+  if(WP_DATA){
+    // fotka / súbor ide do knižnice médií WordPressu
+    const fd = new FormData();
+    fd.append("file", file, file.name);
+    const r = await fetch(WP.rest + "subor", {method:"POST", credentials:"same-origin", headers:{"X-WP-Nonce": WP.nonce || ""}, body: fd});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok || !j.url) throw new Error(j.message || ("nahratie zlyhalo (" + r.status + ")"));
+    return j.url;
+  }
   const ext = ((file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")) || "jpg";
   const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36)+Math.random().toString(36).slice(2));
   const path = id + "." + ext;
@@ -620,7 +654,7 @@ function goDielo(vyskytId){
    Vypnutý = pasport len na prezeranie (žiadne úpravy, pridávanie ani mazanie). */
 function renderEditModeToggle(){
   const viewport = document.getElementById("sp-viewport");
-  if(!viewport) return;
+  if(!viewport || !MOZE_UPRAVOVAT) return; // prepínač vidí len prihlásený s právom upravovať
   let el = document.getElementById("sp-editmode");
   if(!el){
     el = document.createElement("div");
