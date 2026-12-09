@@ -1095,7 +1095,7 @@ function umelecSelectRow(label, val, path){
 // Stav zateplenia domu: hodnota v databáze + farba domu na mape a v legende.
 // Domy „v procese“ majú odtiene od žltej po tmavočervenú podľa štádia.
 const ZATEPLENIE_STAVY = [
-  {hodnota:"zateplené",                          farba:"#9a9fa6", skupina:"Zateplené"},
+  {hodnota:"zateplené",                          farba:"#14161a", skupina:"Zateplené"},
   {hodnota:"čiastočne zateplené",                farba:"#8e5bb5", skupina:"Zateplené"},
   {hodnota:"nezateplené – neuvažuje sa",         farba:"#3f9a5a", skupina:"Nezateplené"},
   {hodnota:"v procese: 1 úvaha",                 farba:"#f2c230", skupina:"V procese zateplenia"},
@@ -1104,7 +1104,7 @@ const ZATEPLENIE_STAVY = [
   {hodnota:"v procese: 4 povoľovanie a úver",    farba:"#d0342c", skupina:"V procese zateplenia"},
   {hodnota:"v procese: 5 realizácia",            farba:"#7f1d1d", skupina:"V procese zateplenia"}
 ];
-const ZATEPLENIE_NEZNAME_FARBA = "#14161a";
+const ZATEPLENIE_NEZNAME_FARBA = "#9a9fa6";
 const ZATEPLENIE_MOZNOSTI = ZATEPLENIE_STAVY.map(z=>z.hodnota);
 function zateplenieFarba(hodnota){
   const z = ZATEPLENIE_STAVY.find(z=>z.hodnota===hodnota);
