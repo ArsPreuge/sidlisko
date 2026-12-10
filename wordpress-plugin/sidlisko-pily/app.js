@@ -2705,7 +2705,7 @@ function renderUmelec(u){
   const countsAll = motivCountsAll();
   const editToggle = `<div class="row edit-top">
     <a data-umelec-detail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
-  </div><div class="edit-miesto"></div>`;
+  </div>`;
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Umelec č. ${esc(u.cislo||"?")}</p>
     ${editToggle}
@@ -2773,7 +2773,7 @@ function renderUmelecDetailPanel(u, root){
   const countsAll = motivCountsAll();
   const editToggle = `<div class="row edit-top">
     <a data-umelecdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
-  </div><div class="edit-miesto"></div>`;
+  </div>`;
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
     <div class="pevna-hlavicka">
