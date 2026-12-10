@@ -2766,8 +2766,16 @@ function wireUmelec(u){
   };
 }
 // nadpis „Motívy Jozefa Fedoru“ – meno v 2. páde zadáva editor ručne (automatické skloňovanie by bolo často zlé)
+// predvolené tvary pre známych umelcov; ručne vyplnené políčko má prednosť
+const GENITIV_UMELCOV = {
+  "jozef fedora":"Jozefa Fedoru", "ľudovít štrompach":"Ľudovíta Štrompacha", "pavel bley":"Pavla Bleya",
+  "pavol bley":"Pavla Bleya", "miroslav marček":"Miroslava Marčeka", "milan laluha":"Milana Laluhu",
+  "vladimír kompánek":"Vladimíra Kompánka", "mikuláš klimčák":"Mikuláša Klimčáka", "pavel maňka":"Pavla Maňku",
+  "pavol maňka":"Pavla Maňku", "jarmila pavlíčková":"Jarmily Pavlíčkovej", "imrich vysočan":"Imricha Vysočana",
+  "ľudovít korkoš":"Ľudovíta Korkoša", "anton drexler":"Antona Drexlera"
+};
 function nadpisMotivyUmelca(u){
-  const g = (u.genitiv||"").trim();
+  const g = (u.genitiv||"").trim() || GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "";
   return g ? "Motívy " + g : "Motívy tohto umelca";
 }
 function renderUmelecDetailPanel(u, root){
@@ -2789,7 +2797,7 @@ function renderUmelecDetailPanel(u, root){
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
     <input class="in" id="sp-umelecdetail-meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
     <label class="hint" style="display:block;margin-top:8px">Meno v 2. páde, do nadpisu „Motívy …“ (napr. Jozefa Fedoru)
-      <input class="in" id="sp-umelecdetail-genitiv" value="${esc(u.genitiv||"")}" placeholder="koho? čoho? – napr. Jozefa Fedoru" style="margin-top:4px"></label>
+      <input class="in" id="sp-umelecdetail-genitiv" value="${esc(u.genitiv||"")}" placeholder="${esc(GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "koho? čoho? – napr. Jozefa Fedoru")}" style="margin-top:4px"></label>
     ` : ""}
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
