@@ -582,7 +582,22 @@ async function boot(){
     if(!map) return;
     const sirka = sirkaPanelov();
     if(appRoot.style) appRoot.style.setProperty("--panely", sirka + "px");
+    const zmena = sirka !== PANELY_SIRKA;
     PANELY_SIRKA = sirka;
+    // otvoril/zavrel sa stĺpec: vybraný dom sa presunie do stredu voľnej časti mapy
+    if(zmena && S.route && S.route.budova){
+      const posun = ()=>{
+        const b = DATA.budovy.find(x=>x.id===S.route.budova);
+        const vp = document.getElementById("sp-viewport");
+        if(!b || !vp || !map.project) return;
+        const bb = bboxLL(b.poly);
+        const p = map.project([(bb[0][0]+bb[1][0])/2, (bb[0][1]+bb[1][1])/2]);
+        const ciel = [(vp.clientWidth - PANELY_SIRKA)/2, vp.clientHeight/2];
+        const dx = p.x - ciel[0], dy = p.y - ciel[1];
+        if(Math.abs(dx) > 3 || Math.abs(dy) > 3) map.panBy([dx, dy], {duration:500});
+      };
+      if(map.isMoving && map.isMoving()) map.once("moveend", posun); else posun();
+    }
   };
   let odsadenieCaka = false;
   const naplanujOdsadenie = ()=>{ if(odsadenieCaka) return; odsadenieCaka = true; requestAnimationFrame(()=>{ odsadenieCaka = false; upravOdsadenie(); }); };
