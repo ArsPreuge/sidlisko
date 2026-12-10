@@ -2508,7 +2508,8 @@ function renderMotiv(m){
 
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Motív ${esc(motivKod(m))}</p>
-    <div class="row" style="margin:0;align-items:center;gap:10px">
+    <div class="row" style="margin:0;align-items:center;gap:6px">
+      <span class="kod" style="font-size:18px">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motiv-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Číslo motívu u umelca – keď ho už má iný motív, čísla sa vymenia">
       <input class="in" id="sp-motiv-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"
         style="font-family:var(--sans);font-size:22px;text-transform:uppercase;letter-spacing:.02em;flex:1">
     </div>
@@ -2557,6 +2558,16 @@ function wireMotiv(m){
   });
   const nazovEl = panel.querySelector("#sp-motiv-nazov");
   if(nazovEl) nazovEl.oninput = ()=>{ m.nazov = nazovEl.value; saveMotivDebounced(m.id, m); };
+  const cisloEl = panel.querySelector("#sp-motiv-cislo");
+  if(cisloEl) cisloEl.onchange = ()=>{
+    const n = parseInt(cisloEl.value, 10);
+    if(!(n >= 1)){ cisloEl.value = m.cislo || ""; return; }
+    if(n === m.cislo) return;
+    // to isté číslo u toho istého umelca už má iný motív → čísla sa vymenia
+    const iny = DATA.motivy.find(x=> x.id !== m.id && (x.umelecId||"") === (m.umelecId||"") && x.cislo === n);
+    if(iny){ iny.cislo = m.cislo || najmensieVolne(DATA.motivy.filter(x=> (x.umelecId||"") === (m.umelecId||"") && x.id !== iny.id && x.id !== m.id).concat([{cislo:n}])); saveMotiv(iny); }
+    m.cislo = n; saveMotiv(m); render();
+  };
   const farbaEl = panel.querySelector("#sp-motiv-farba");
   if(farbaEl) farbaEl.oninput = ()=>{ m.farba = farbaEl.value; saveMotivDebounced(m.id, m); };
   const umelecEl = panel.querySelector("#sp-motiv-umelec");
