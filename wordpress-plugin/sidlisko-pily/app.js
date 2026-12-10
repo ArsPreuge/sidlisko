@@ -2083,7 +2083,6 @@ function renderBudova(b){
   const bsU = budovaStats(b);
   const suhrnRows = viewRow("Motívy", String(bsU.motivov)) + viewRow("Diela", String(bsU.diel));
   const zakladneTab = editing ? `
-    ${editToggle}
     <table class="meta">
       <tr><th>Budova</th><td><input class="kod-edit" data-path="kod" value="${esc(b.kod||b.id)}" placeholder="kód"></td></tr>
       ${fieldRow("Pôvodné označenie", b.oznacenie, "oznacenie")}
@@ -2102,7 +2101,6 @@ function renderBudova(b){
     <textarea class="in" data-path="odovzdanie" placeholder="Kedy a komu bol dom odovzdaný do užívania…">${esc(b.odovzdanie)}</textarea>
     <h3 class="sec">Autor a prameň</h3>
     <textarea class="in" data-path="pramen" placeholder="Autor projektu, zdroj údajov (archív, publikácia…)">${esc(b.pramen)}</textarea>` : `
-    ${editToggle}
     <table class="meta">
       ${viewRow("Pôvodné označenie", esc(b.oznacenie))}
       ${viewRow("Adresa", esc(b.adresa))}
@@ -2118,8 +2116,10 @@ function renderBudova(b){
     ${b.pramen ? `<h3 class="sec">Autor a prameň</h3><p class="lead" style="font-size:14px;white-space:pre-line">${esc(b.pramen)}</p>` : ""}`;
 
   const bs = budovaStats(b);
-  const nastroj = (S.editMode && MOZE_UPRAVOVAT) ? (S.planNastroj || null) : null;
-  const nastrojeHtml = (S.editMode && MOZE_UPRAVOVAT) ? `<div class="row" style="margin-top:14px;margin-bottom:6px">
+  // nástroje pôdorysu: cez prepínač Editovať na mape alebo cez ceruzku v záložke Priečelia
+  const upravaPodorysu = (S.editMode || editing) && MOZE_UPRAVOVAT;
+  const nastroj = upravaPodorysu ? (S.planNastroj || null) : null;
+  const nastrojeHtml = upravaPodorysu ? `<div class="row" style="margin-top:14px;margin-bottom:6px">
       <button class="tool" data-plan-nastroj="rozdelit" aria-pressed="${nastroj==="rozdelit"}" title="Rozdeliť stranu domu na dve časti">✂ Rozdeliť stranu</button>
       <button class="tool" data-plan-nastroj="spojit" aria-pressed="${nastroj==="spojit"}" title="Spojiť dve susedné strany do jednej">Spojiť strany</button>
     </div>
@@ -2167,14 +2167,15 @@ function renderBudova(b){
   const podkladyTab = `
     <h3 class="sec">Podklady</h3>
     ${podkladyBlok(b.podklady, "b")}
-    <div class="row" style="margin-top:8px">
+    ${editing ? `<div class="row" style="margin-top:8px">
       <button class="btn ghost" id="add-podklad">+ Podklad (odkaz)</button>
       <button class="btn ghost" id="upload-podklad-b">+ Nahrať súbor</button>
       <input type="file" id="upload-podklad-b-input" hidden>
-    </div>`;
+    </div>` : ""}`;
 
   panel.innerHTML = `<div class="pad">
     ${budovaTabsHtml(b, tab)}
+    ${editToggle}
     ${tab==="priecelia" ? prieceliaTab : tab==="motivy" ? motivyTab : tab==="podklady" ? podkladyTab : zakladneTab}
   </div>`;
   wire(b);
@@ -3015,7 +3016,7 @@ function wire(b, f, v, root){
   });
   panel.querySelectorAll(".fhit-mini").forEach(el=>{
     el.onclick = (e)=>{
-      if(S.editMode && S.planNastroj==="rozdelit"){
+      if((S.editMode || S.budovaEdit) && S.planNastroj==="rozdelit"){
         const svg = el.ownerSVGElement, pt = svg.createSVGPoint();
         pt.x = e.clientX; pt.y = e.clientY;
         const q = pt.matrixTransform(svg.getScreenCTM().inverse());
