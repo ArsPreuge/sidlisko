@@ -315,3 +315,15 @@
   .sidlisko-pily-app .mapboxgl-ctrl-top-right{right:var(--panely,0px)}
   .sidlisko-pily-app .map-editmode{right:calc(var(--panely,0px) + 14px)}
 }
+/* hlavička katalógu ostáva pri posúvaní zoznamu hore */
+.sidlisko-pily-app .pevna-hlavicka{position:sticky;top:0;z-index:3;margin:-20px -20px 0;padding:20px 20px 0;background:var(--paper)}
+@media (min-width:901px){
+  .sidlisko-pily-app .pevna-hlavicka{background:rgba(244,243,240,.98);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+}
+/* bez bočného posuvníka v stĺpcoch (posúvať sa dá ďalej kolieskom/prstom) */
+.sidlisko-pily-app #sp-panel,
+.sidlisko-pily-app #sp-mid,
+.sidlisko-pily-app #sp-detail{scrollbar-width:none;-ms-overflow-style:none}
+.sidlisko-pily-app #sp-panel::-webkit-scrollbar,
+.sidlisko-pily-app #sp-mid::-webkit-scrollbar,
+.sidlisko-pily-app #sp-detail::-webkit-scrollbar{display:none;width:0;height:0}

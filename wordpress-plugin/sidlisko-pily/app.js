@@ -1719,9 +1719,11 @@ function renderUmelciList(){
     <a data-umelci-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   panel.innerHTML = `<div class="pad">
+    <div class="pevna-hlavicka">
     <p class="eyebrow">Katalóg</p>
     <h2 class="title">Umelci <span class="kod">${DATA.umelci.length}</span></h2>
     ${editToggle}
+    </div>
     ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=>`
       <li><button class="fitem${S.route.umelec===u.id?" is-active":""}" data-u="${esc(u.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
