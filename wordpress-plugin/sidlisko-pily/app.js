@@ -2760,7 +2760,7 @@ function renderUmelecDetailPanel(u, root){
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
     <p class="eyebrow">${esc(u.meno || "bez mena")}</p>
-    <h2 class="title">Motívy <span class="kod">${motivyU.length}</span></h2>
+    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     ${editing ? `
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
