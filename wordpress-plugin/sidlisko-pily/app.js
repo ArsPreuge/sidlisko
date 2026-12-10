@@ -2776,6 +2776,9 @@ const GENITIV_UMELCOV = {
   "pavol maňka":"Pavla Maňku", "jarmila pavlíčková":"Jarmily Pavlíčkovej", "imrich vysočan":"Imricha Vysočana",
   "ľudovít korkoš":"Ľudovíta Korkoša", "anton drexler":"Antona Drexlera"
 };
+function genitivUmelca(u){
+  return (u.genitiv||"").trim() || GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "";
+}
 function nadpisMotivyUmelca(u){
   const g = (u.genitiv||"").trim() || GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "";
   return g ? "Motívy " + g : "Motívy tohto umelca";
@@ -2792,7 +2795,7 @@ function renderUmelecDetailPanel(u, root){
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
     <div class="pevna-hlavicka">
-    <h2 class="title nadpis-ako-katalog" style="font-size:22px">${esc(nadpisMotivyUmelca(u))} <span class="kod">${motivyU.length}</span></h2>
+    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy <span class="nadpis-meno">${esc(genitivUmelca(u))}</span> <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     </div>
     ${editing ? `
@@ -2836,7 +2839,7 @@ function wireUmelecDetailPanel(u, R){
   if(menoEl) menoEl.oninput = ()=>{ u.meno = menoEl.value; saveUmelecDebounced(u.id, u); };
   const genEl = R.querySelector("#sp-umelecdetail-genitiv");
   if(genEl) genEl.oninput = ()=>{ u.genitiv = genEl.value; saveUmelecDebounced(u.id, u);
-    const h = R.querySelector(".nadpis-ako-katalog"); if(h && h.firstChild) h.firstChild.nodeValue = nadpisMotivyUmelca(u) + " "; };
+    const h = R.querySelector(".nadpis-meno"); if(h) h.textContent = genitivUmelca(u); };
   const popisEl = R.querySelector("#sp-umelecdetail-popis");
   if(popisEl) popisEl.oninput = ()=>{ u.popis = popisEl.value; saveUmelecDebounced(u.id, u); };
   R.querySelectorAll(".fitem[data-b]").forEach(el=>{

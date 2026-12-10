@@ -337,3 +337,6 @@
 .sidlisko-pily-app #sp-detail::-webkit-scrollbar{display:none;width:0;height:0}
 .sidlisko-pily-app .edit-miesto{height:32px}
 .sidlisko-pily-app h2.nadpis-ako-katalog{margin-bottom:22px}
+/* meno umelca v nadpise „Motívy …“ – malé ako počet */
+.sidlisko-pily-app .nadpis-meno{font-family:var(--mono);font-size:12px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink,inherit)}
+.sidlisko-pily-app .nadpis-meno:empty{display:none}
