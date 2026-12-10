@@ -1950,7 +1950,7 @@ function renderBudova(b){
   </div>`;
   const umelciDomu = (b.umelecIds||[]).map(id=>DATA.umelci.find(u=>u.id===id)).filter(Boolean);
   const umelecView = umelciDomu.length
-    ? umelciDomu.map(u=>`<a data-u="${esc(u.id)}" tabindex="0" class="umelec-link">${esc(u.meno)}</a>`).join(", ")
+    ? umelciDomu.map(u=>`<a data-u="${esc(u.id)}" tabindex="0" class="umelec-link">${esc(u.meno)}</a>`).join("<br>")
     : `<span class="muted">— bez umelca —</span>`;
   const viewRow = (label, html)=> `<tr><th>${esc(label)}</th><td>${html || `<span class="muted">—</span>`}</td></tr>`;
 
