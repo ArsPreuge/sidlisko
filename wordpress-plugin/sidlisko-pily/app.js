@@ -2141,10 +2141,14 @@ function renderPriecelie(b, f, activeVid, root){
   const reassigning = S.reassignPriecelie === f.id;
   // každé dielo samostatne (aj keď viac diel zdieľa motív), zoradené podľa čísla
   const diela = f.vyskyty.slice().sort((x,y)=>(+x.cislo||0)-(+y.cislo||0));
+  // autor motívu za názvom – len keď sú na priečelí diela viacerých autorov
+  const autorDiela = v => { const m = DATA.motivy.find(x=>x.id===v.motivId); return m ? (m.umelecId||"") : null; };
+  const autori = new Set(diela.map(autorDiela).filter(x=> x !== null));
+  const menoAutora = v => { const id = autorDiela(v); if(id === null) return ""; const u = DATA.umelci.find(x=>x.id===id); return u ? u.meno : "neznámy autor"; };
   const summary = diela.length
     ? `<ul class="list">${diela.map(v=>`
       <li><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
-        <span class="fname"><span class="kod" style="margin-right:6px">${esc(String(v.cislo || f.vyskyty.indexOf(v)+1))}</span>${esc(vyskytTitle(v))}</span>
+        <span class="fname"><span class="kod" style="margin-right:6px">${esc(String(v.cislo || f.vyskyty.indexOf(v)+1))}</span>${esc(vyskytTitle(v))}${autori.size > 1 && menoAutora(v) ? `<span class="fautor">${esc(menoAutora(v))}</span>` : ""}</span>
         <span class="fdir">${esc(dieloKodPlny(b,f,v))}</span>
       </button></li>`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;

@@ -171,6 +171,7 @@
 .sidlisko-pily-app .fitem:disabled:hover .fname{color:inherit}
 .sidlisko-pily-app .fname{font-family:var(--sans);text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:14px}
 .sidlisko-pily-app .fdir{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+.sidlisko-pily-app .fautor{margin-left:8px;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-2)}
 
 .sidlisko-pily-app .empty{border:1px dashed var(--line);padding:18px;text-align:center;color:var(--ink-2);font-size:14px}
 .sidlisko-pily-app .in{font-family:var(--serif);font-size:14px;background:var(--white);border:1px solid var(--line);
