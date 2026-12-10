@@ -385,8 +385,8 @@
 .sidlisko-pily-app .dielo-cislo{font-family:var(--mono);font-size:12px;color:var(--ink);background:none !important;border:0;padding:2px 0;cursor:pointer;box-shadow:none}
 .sidlisko-pily-app .dielo-cislo:hover{color:var(--survey)}
 /* nahratie inej fotky: len ikonka v rohu fotky */
-.sidlisko-pily-app .foto-nahrat{position:absolute;top:6px;left:6px;z-index:3;width:30px;height:30px;padding:0;
+.sidlisko-pily-app .foto-nahrat{position:absolute;top:6px;right:6px;z-index:3;width:30px;height:30px;padding:0;
   display:flex;align-items:center;justify-content:center;cursor:pointer;
-  background:rgba(255,255,255,.9) !important;color:var(--ink) !important;border:1px solid var(--line) !important;border-radius:0;box-shadow:none !important}
-.sidlisko-pily-app .foto-nahrat:hover{color:var(--survey) !important;border-color:var(--survey) !important}
+  background:rgba(255,255,255,.45) !important;color:var(--ink) !important;border:1px solid rgba(255,255,255,.6) !important;border-radius:0;box-shadow:none !important}
+.sidlisko-pily-app .foto-nahrat:hover{color:var(--survey) !important;border-color:var(--survey) !important;background:rgba(255,255,255,.85) !important}
 .sidlisko-pily-app .foto-nahrat svg{width:18px;height:18px}
