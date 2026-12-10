@@ -1275,13 +1275,15 @@ function motivyDomu(b){
   if(!b || !b.umelecIds || !b.umelecIds.length) return [];
   return DATA.motivy.filter(m=>b.umelecIds.includes(m.umelecId));
 }
-// možnosti pre výber motívu: najprv motívy umelcov domu, ostatné v samostatnej skupine
+// možnosti pre výber motívu: motívy umelcov domu (dom bez umelca = všetky motívy)
 function motivOptionsHtml(b, selectedId, label){
   label = label || motivLabel;
   const opt = m => `<option value="${esc(m.id)}"${m.id===selectedId?" selected":""}>${esc(label(m))}</option>`;
   if(!b || !b.umelecIds || !b.umelecIds.length) return DATA.motivy.map(opt).join("");
-  const vlastne = motivyDomu(b), ostatne = DATA.motivy.filter(m=>!vlastne.includes(m));
-  return vlastne.map(opt).join("") + (ostatne.length ? `<optgroup label="Motívy iných umelcov">${ostatne.map(opt).join("")}</optgroup>` : "");
+  // len motívy umelcov domu; motív iného umelca sa ukáže, len ak ho dielo už má priradený
+  const vlastne = motivyDomu(b);
+  const vybraty = selectedId && !vlastne.some(m=>m.id===selectedId) ? DATA.motivy.find(m=>m.id===selectedId) : null;
+  return vlastne.concat(vybraty ? [vybraty] : []).map(opt).join("");
 }
 function motivyByUmelec(umelecId){
   return DATA.motivy.filter(m=>m.umelecId===umelecId);
