@@ -2060,7 +2060,7 @@ function miniPlan(b, activeId, legendHtml, nastroj){
 function budovaTabsHtml(b, activeTab){
   const btn = (key,label)=>`<button class="tool" data-btab="${key}" aria-pressed="${activeTab===key}">${esc(label)}</button>`;
   // označenie domu (napr. 002) slúži zároveň ako záložka s údajmi
-  return `<div class="row" style="margin-top:0">
+  return `<div class="row" style="margin-top:0;margin-bottom:14px;padding-right:44px">
     ${btn("zakladne", b.kod||b.id)}
     ${btn("priecelia","Priečelia")}
     ${btn("motivy","Motívy")}
@@ -2070,7 +2070,7 @@ function budovaTabsHtml(b, activeTab){
 function renderBudova(b){
   const tab = S.budovaTab || "zakladne";
   const editing = !!S.budovaEdit;
-  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
+  const editToggle = `<div class="row edit-top" style="top:20px">
     <a data-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   const umelciDomu = (b.umelecIds||[]).map(id=>DATA.umelci.find(u=>u.id===id)).filter(Boolean);
