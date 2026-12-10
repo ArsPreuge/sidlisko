@@ -105,10 +105,36 @@ function dalsieCisloMotivu(umelecId, okremId){
 }
 function dalsieCisloPriecelia(b){ return maxCislo(b.priecelia) + 1; }
 function dalsieCisloDiela(f){ return maxCislo(f.vyskyty) + 1; }
+// prepísanie čísla motívu = zmena poradia motívov umelca
+function wireCisloMotivu(m, el){
+  if(!el) return;
+  el.onchange = ()=>{
+    const n = parseInt(el.value, 10);
+    if(!(n >= 1)){ el.value = m.cislo || ""; return; }
+    if(n === m.cislo) return;
+    // motív sa presunie na zadané miesto, ostatné motívy umelca sa plynulo prečíslujú
+    precislujMotivy(m.umelecId, m, n);
+    render();
+  };
+}
 function zmenUmelcaMotivu(m, umelecId){
   if((m.umelecId||"") === (umelecId||"")) return;
+  const povodny = m.umelecId || "";
   m.umelecId = umelecId || "";
   m.cislo = dalsieCisloMotivu(m.umelecId, m.id); // číslo motívu patrí k umelcovi
+  precislujMotivy(povodny);
+}
+// motívy umelca vždy plynulo 1, 2, 3 … (po zmazaní či presune sa ostatné posunú)
+// poradie = doterajšie čísla; voliteľne sa motív „m“ presunie na miesto „naMiesto“
+function precislujMotivy(umelecId, m, naMiesto, ulozit){
+  const k = umelecId || "";
+  let list = DATA.motivy.filter(x=> (x.umelecId||"") === k && x !== m)
+    .sort((a,b)=> ((a.cislo||9999) - (b.cislo||9999)) || String(a.id).localeCompare(String(b.id)));
+  if(m) list.splice(Math.max(0, Math.min(list.length, (naMiesto||1) - 1)), 0, m);
+  const zmenene = [];
+  list.forEach((x,i)=>{ if(x.cislo !== i+1){ x.cislo = i+1; zmenene.push(x); } });
+  if(ulozit !== false) zmenene.forEach(x=> saveMotiv(x));
+  return zmenene;
 }
 // Doplní čísla tam, kde ešte chýbajú (staršie údaje), a zoradí podľa nich.
 function najmensieVolne(arr){
@@ -124,6 +150,14 @@ function doplnCisla(){
   });
   DATA.motivy.slice().sort((a,b)=> (a.nazov||"").localeCompare(b.nazov||"", "sk")).forEach(m=>{
     if(!m.cislo){ m.cislo = najmensieVolne(DATA.motivy.filter(x=>(x.umelecId||"")===(m.umelecId||""))); zmeny.push({op:"upsert", tabulka:"motivy", row:motivRow(m)}); }
+  });
+  // medzery v číslach motívov (po starom mazaní) sa zatiahnu: 1, 2, 3 …
+  [...new Set(DATA.motivy.map(m=>m.umelecId||""))].forEach(k=>{
+    precislujMotivy(k, null, null, false).forEach(m=>{
+      const i = zmeny.findIndex(z=> z.tabulka==="motivy" && z.row.id===m.id);
+      if(i >= 0) zmeny.splice(i, 1);
+      zmeny.push({op:"upsert", tabulka:"motivy", row:motivRow(m)});
+    });
   });
   DATA.budovy.forEach(b=>{
     b.priecelia.slice().sort(byId).forEach(f=>{
@@ -1789,9 +1823,11 @@ function wireMotivyList(){
   panel.querySelectorAll("[data-mdel]").forEach(el=>{
     el.onclick = ()=>{
       const id = el.dataset.mdel;
+      const zmaz = DATA.motivy.find(x=>x.id===id);
       DATA.motivy = DATA.motivy.filter(x=>x.id!==id);
       clearMotivFromVyskyty(id);
       deleteMotivRemote(id);
+      if(zmaz) precislujMotivy(zmaz.umelecId);
       render();
     };
   });
@@ -2412,7 +2448,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>
     ${editing
-      ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : ""}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
+      ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
       : `<h2 class="title" style="font-size:22px">${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}</h2>`}
     ${m.fotoUrl
@@ -2479,6 +2515,7 @@ function wireMotivDetailPanel(m, ctx){
     detailPanel.querySelector("#sp-upload-motivdetail-foto"),
     async (file)=>{ const url = await uploadToStorage(file); m.fotoUrl = url; saveMotiv(m); render(); }
   );
+  wireCisloMotivu(m, detailPanel.querySelector("#sp-motivdetail-cislo"));
   const nazovEl = detailPanel.querySelector("#sp-motivdetail-nazov");
   if(nazovEl) nazovEl.oninput = ()=>{ m.nazov = nazovEl.value; saveMotivDebounced(m.id, m); };
   const farbaEl = detailPanel.querySelector("#sp-motivdetail-farba");
@@ -2492,6 +2529,7 @@ function wireMotivDetailPanel(m, ctx){
     DATA.motivy = DATA.motivy.filter(x=>x.id!==m.id);
     clearMotivFromVyskyty(m.id);
     deleteMotivRemote(m.id);
+    precislujMotivy(m.umelecId);
     goList("motivy");
   };
   detailPanel.querySelectorAll(".fitem").forEach(el=>{
@@ -2509,7 +2547,7 @@ function renderMotiv(m){
   panel.innerHTML = `<div class="pad">
     <p class="eyebrow">Motív ${esc(motivKod(m))}</p>
     <div class="row" style="margin:0;align-items:center;gap:6px">
-      <span class="kod" style="font-size:18px">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motiv-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Číslo motívu u umelca – keď ho už má iný motív, čísla sa vymenia">
+      <span class="kod" style="font-size:18px">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motiv-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">
       <input class="in" id="sp-motiv-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"
         style="font-family:var(--sans);font-size:22px;text-transform:uppercase;letter-spacing:.02em;flex:1">
     </div>
@@ -2558,16 +2596,7 @@ function wireMotiv(m){
   });
   const nazovEl = panel.querySelector("#sp-motiv-nazov");
   if(nazovEl) nazovEl.oninput = ()=>{ m.nazov = nazovEl.value; saveMotivDebounced(m.id, m); };
-  const cisloEl = panel.querySelector("#sp-motiv-cislo");
-  if(cisloEl) cisloEl.onchange = ()=>{
-    const n = parseInt(cisloEl.value, 10);
-    if(!(n >= 1)){ cisloEl.value = m.cislo || ""; return; }
-    if(n === m.cislo) return;
-    // to isté číslo u toho istého umelca už má iný motív → čísla sa vymenia
-    const iny = DATA.motivy.find(x=> x.id !== m.id && (x.umelecId||"") === (m.umelecId||"") && x.cislo === n);
-    if(iny){ iny.cislo = m.cislo || najmensieVolne(DATA.motivy.filter(x=> (x.umelecId||"") === (m.umelecId||"") && x.id !== iny.id && x.id !== m.id).concat([{cislo:n}])); saveMotiv(iny); }
-    m.cislo = n; saveMotiv(m); render();
-  };
+  wireCisloMotivu(m, panel.querySelector("#sp-motiv-cislo"));
   const farbaEl = panel.querySelector("#sp-motiv-farba");
   if(farbaEl) farbaEl.oninput = ()=>{ m.farba = farbaEl.value; saveMotivDebounced(m.id, m); };
   const umelecEl = panel.querySelector("#sp-motiv-umelec");
@@ -2584,6 +2613,7 @@ function wireMotiv(m){
     DATA.motivy = DATA.motivy.filter(x=>x.id!==m.id);
     clearMotivFromVyskyty(m.id);
     deleteMotivRemote(m.id);
+    precislujMotivy(m.umelecId);
     goList("motivy");
   };
 }
