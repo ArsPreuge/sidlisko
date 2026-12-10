@@ -358,7 +358,8 @@
   .sidlisko-pily-app.has-detail:not(.has-mid):has(#sp-detail.stlpec-umelec) main{grid-template-columns:2.25fr .75fr 1fr}
   .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) main{grid-template-columns:1.45fr 1fr .75fr 1fr}
   .sidlisko-pily-app #sp-detail.stlpec-umelec,
-  .sidlisko-pily-app #sp-mid.stlpec-umelec{box-shadow:inset -10px 0 12px -10px rgba(20,22,26,.22)}
+  .sidlisko-pily-app #sp-mid.stlpec-umelec{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
+  .sidlisko-pily-app .stlpec-umelec .pevna-hlavicka{padding-top:65px}
   .sidlisko-pily-app #sp-panel{z-index:3}
   .sidlisko-pily-app .stlpec-umelec.vysun{animation:sp-vysun .38s cubic-bezier(.2,.7,.2,1) both}
   @keyframes sp-vysun{from{transform:translateX(100%)}to{transform:none}}

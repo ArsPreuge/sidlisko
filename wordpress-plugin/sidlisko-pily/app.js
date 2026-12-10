@@ -2875,9 +2875,7 @@ function renderUmelecDetailPanel(u, root){
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
     <div class="pevna-hlavicka">
-    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy ${editing
-      ? `<input class="inline-text nadpis-meno-edit" id="sp-umelecdetail-genitiv" value="${esc(u.genitiv||"")}" placeholder="${esc(GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "koho? – napr. Jozefa Fedoru")}" title="Meno umelca v 2. páde (koho? čoho?)" aria-label="Meno umelca v 2. páde">`
-      : `<span class="nadpis-meno">${esc(genitivUmelca(u))}</span>`} <span class="kod">${motivyU.length}</span></h2>
+    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy autora <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     </div>
 
