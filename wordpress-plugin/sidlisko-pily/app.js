@@ -1734,7 +1734,14 @@ function renderUmelciList(){
     <h2 class="title">Umelci <span class="kod">${DATA.umelci.length}</span></h2>
     ${editToggle}
     </div>
-    ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=>`
+    ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=> editing ? `
+      <li style="display:block">
+        <div class="row" style="margin:0;align-items:center;flex-wrap:nowrap">
+          <input class="in" type="number" min="1" style="flex:0 0 56px" data-uid="${esc(u.id)}" data-ufield="cislo" value="${esc(u.cislo||"")}" title="Číslo umelca">
+          <input class="in" style="flex:1;min-width:80px" data-uid="${esc(u.id)}" data-ufield="meno" value="${esc(u.meno)}" placeholder="meno umelca">
+        </div>
+        <input class="in" style="width:100%;margin-top:6px" data-uid="${esc(u.id)}" data-ufield="genitiv" value="${esc(u.genitiv||"")}" placeholder="${esc("2. pád do nadpisu Motívy: " + (GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "napr. Jozefa Fedoru"))}" title="Meno v 2. páde (koho? čoho?) – zobrazí sa v nadpise „Motívy …“">
+      </li>` : `
       <li><button class="fitem${S.route.umelec===u.id?" is-active":""}" data-u="${esc(u.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
         <span class="fdir">${pMotivov(motivyByUmelec(u.id).length)} · ${pDomov(budovyByUmelec(u.id).length)}</span>
@@ -1769,6 +1776,15 @@ function wireUmelciList(){
   panel.querySelectorAll("[data-umelci-edit-toggle]").forEach(el=>{
     el.onclick = ()=>{ S.umelciEdit = !S.umelciEdit; render(); };
     el.onkeydown = e => { if(e.key==="Enter") el.click(); };
+  });
+  panel.querySelectorAll("[data-ufield]").forEach(el=>{
+    el.oninput = ()=>{
+      const u = DATA.umelci.find(x=>x.id===el.dataset.uid); if(!u) return;
+      const pole = el.dataset.ufield;
+      u[pole] = pole==="cislo" ? cisloOf(el.value) : el.value;
+      saveUmelecDebounced(u.id, u);
+      if(S.route.umelec===u.id){ const h = document.querySelector("#sp-mid .nadpis-meno, #sp-detail .nadpis-meno"); if(h) h.textContent = genitivUmelca(u); }
+    };
   });
   const addUmelecBtn = panel.querySelector("#sp-new-umelec-add");
   if(addUmelecBtn) addUmelecBtn.onclick = ()=>{
@@ -2808,12 +2824,7 @@ function renderUmelecDetailPanel(u, root){
     <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy <span class="nadpis-meno">${esc(genitivUmelca(u))}</span> <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     </div>
-    ${editing ? `
-    <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
-    <input class="in" id="sp-umelecdetail-meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
-    <label class="hint" style="display:block;margin-top:8px">Meno v 2. páde, do nadpisu „Motívy …“ (napr. Jozefa Fedoru)
-      <input class="in" id="sp-umelecdetail-genitiv" value="${esc(u.genitiv||"")}" placeholder="${esc(GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "koho? čoho? – napr. Jozefa Fedoru")}" style="margin-top:4px"></label>
-    ` : ""}
+
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
