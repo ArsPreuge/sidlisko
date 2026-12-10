@@ -2152,6 +2152,18 @@ function renderBudova(b){
     <h3 class="sec">Motívy na budove <span class="kod">${groupedBKeys.length}</span></h3>
     ${(groupedBKeys.length || standaloneB.length) ? `<ul class="list">${groupedBKeys.map(mid=>{
         const m = DATA.motivy.find(x=>x.id===mid);
+        const autor = m ? DATA.umelci.find(x=>x.id===m.umelecId) : null;
+        if(editing && m) return `<li><div class="fitem-edit">
+          <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
+            <span class="kod">${esc(String(umelecCislo(m.umelecId)))}.</span><input class="inline-cislo" type="number" min="1" data-bm-cislo="${esc(m.id)}" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné sa prečíslujú" aria-label="Číslo motívu">
+            <input class="inline-text" data-bm-nazov="${esc(m.id)}" value="${esc(m.nazov)}" placeholder="názov motívu" aria-label="Názov motívu">
+          </span>
+          <button type="button" class="inline-kos" data-bm-odobrat="${esc(m.id)}" title="Odobrať motív z tejto budovy" aria-label="Odobrať motív z tejto budovy">${IKONA.zmazat}</button>
+        </div></li>`;
+        if(m) return `<li><button class="fitem${mid===S.route.motiv && !S.route.priecelie ? " is-active" : ""}" data-mid="${esc(mid)}">
+          <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov || "bez názvu")}${autor ? `<span class="fautor">${esc(autor.meno)}</span>` : ""}</span>
+          <span class="fdir">${pocetDiel(groupedB[mid])} na dome</span>
+        </button></li>`;
         return `<li><button class="fitem${mid===S.route.motiv && !S.route.priecelie ? " is-active" : ""}" data-mid="${esc(mid)}">
           <span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m?m.farba:'#8d939a')}"></span>${esc(m ? motivLabel(m) : "neznámy motív")}</span>
           <span class="fdir">${pocetDiel(groupedB[mid])} na dome</span>
@@ -2180,6 +2192,24 @@ function renderBudova(b){
   </div>`;
   wire(b);
   if(tab==="priecelia") wirePrieceliaListHover();
+  if(tab==="motivy"){
+    panel.querySelectorAll("[data-bm-cislo]").forEach(el=>{
+      const m = DATA.motivy.find(x=>x.id===el.dataset.bmCislo); if(m) wireCisloMotivu(m, el);
+    });
+    panel.querySelectorAll("[data-bm-nazov]").forEach(el=>{
+      el.oninput = ()=>{ const m = DATA.motivy.find(x=>x.id===el.dataset.bmNazov); if(!m) return; m.nazov = el.value; saveMotivDebounced(m.id, m); };
+    });
+    panel.querySelectorAll("[data-bm-odobrat]").forEach(el=>{
+      el.onclick = ()=>{
+        const m = DATA.motivy.find(x=>x.id===el.dataset.bmOdobrat); if(!m) return;
+        const zasiahnute = [];
+        b.priecelia.forEach(f=> f.vyskyty.forEach(v=>{ if(v.motivId===m.id) zasiahnute.push({f, v}); }));
+        if(!confirm("Odobrať motív „" + motivKod(m) + " " + (m.nazov||"bez názvu") + "“ z tejto budovy?\n\n" + pDiel(zasiahnute.length) + " na tomto dome ostane na fotke, len bez priradeného motívu. Motív v katalógu umelca zostane.")) return;
+        zasiahnute.forEach(({f, v})=>{ v.motivId = ""; saveVyskyt(v, f.id); });
+        if(S.route.motiv===m.id) go(b.id, null, null, {noFit:true}); else render();
+      };
+    });
+  }
   if(tab==="motivy") panel.querySelectorAll(".list .fitem[data-mid]").forEach(el=>{
     el.onclick = ()=> (S.route.motiv===el.dataset.mid && !S.route.priecelie)
       ? go(b.id, null, null, {noFit:true})   // opätovný klik zavrie stĺpec
