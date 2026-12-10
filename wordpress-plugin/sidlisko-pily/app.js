@@ -2621,8 +2621,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
       : `<h2 class="title${(odUmelca || ctx)?" nadpis-ako-katalog":""}" style="font-size:22px">${odUmelca ? `Motív <span class="kod">${esc(motivKod(m))}</span>` : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
     ${m.fotoUrl
-      ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>
-         ${editing ? `<div class="row" style="margin-top:6px"><button class="btn ghost" id="sp-btn-upload-motivdetail-foto">Nahrať inú fotku</button></div>` : ""}`
+      ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu">${editing ? `<button type="button" class="foto-nahrat" id="sp-btn-upload-motivdetail-foto" title="Nahrať inú fotku" aria-label="Nahrať inú fotku">${IKONA.foto}</button>` : ""}</div>`
       : editing
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
@@ -3025,15 +3024,15 @@ function wireUpload(btn, input, onFile){
     const file = input.files[0];
     input.value = "";
     if(!file) return;
-    const prevText = btn.textContent;
+    const prevText = btn.innerHTML;
     btn.disabled = true;
-    btn.textContent = "Nahrávam…";
+    if(btn.classList.contains("foto-nahrat")) btn.style.opacity = ".5"; else btn.textContent = "Nahrávam…";
     try{
       await onFile(file);
     }catch(err){
       alert("Nahranie súboru zlyhalo: "+err.message);
       btn.disabled = false;
-      btn.textContent = prevText;
+      btn.innerHTML = prevText; btn.style.opacity = "";
     }
   };
 }
