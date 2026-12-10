@@ -2120,11 +2120,14 @@ function wirePrieceliaListHover(){
     el.addEventListener("mouseleave", ()=> edge.classList.remove("is-hover"));
   });
 }
+// dielo má miesto na fotke priečelia (diela sa dajú pridať aj bez fotky a umiestniť neskôr)
+function naFotke(v){ const ok = z => z !== null && z !== undefined && z !== "" && isFinite(+z); return !!v && ok(v.x) && ok(v.y); }
 function photoBlock(f, activeVyskytId, addingMode){
   if(!f.fotoUrl){
     return `<div class="empty">Zatiaľ žiadna fotografia priečelia. Nahraj ju nižšie a označíš na nej jednotlivé diela.</div>`;
   }
   const dots = f.vyskyty.map((v,i)=>{
+    if(!naFotke(v)) return ""; // dielo pridané bez fotky – na fotke ešte nie je
     const m = DATA.motivy.find(x=>x.id===v.motivId);
     const farba = "#8d939a"; // všetky bodky rovnako sivé, vybraná je ružová (CSS)
     const cls = v.id===activeVyskytId ? " is-active" : "";
@@ -2143,6 +2146,7 @@ function renderPriecelie(b, f, activeVid, root){
   const reassigning = S.reassignPriecelie === f.id;
   // každé dielo samostatne (aj keď viac diel zdieľa motív), zoradené podľa čísla
   const diela = f.vyskyty.slice().sort((x,y)=>(+x.cislo||0)-(+y.cislo||0));
+  const neumiestnene = diela.filter(v=> !naFotke(v));
   // autor motívu za názvom – len keď sú na priečelí diela viacerých autorov
   const autorDiela = v => { const m = DATA.motivy.find(x=>x.id===v.motivId); return m ? (m.umelecId||"") : null; };
   const autori = new Set(diela.map(autorDiela).filter(x=> x !== null));
@@ -2151,7 +2155,7 @@ function renderPriecelie(b, f, activeVid, root){
     ? `<ul class="list">${diela.map(v=>`
       <li><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(String(v.cislo || f.vyskyty.indexOf(v)+1))}</span>${esc(vyskytTitle(v))}${autori.size > 1 && menoAutora(v) ? `<span class="fautor">${esc(menoAutora(v))}</span>` : ""}</span>
-        <span class="fdir">${esc(dieloKodPlny(b,f,v))}</span>
+        <span class="fdir">${esc(dieloKodPlny(b,f,v))}${f.fotoUrl && !naFotke(v) ? " · mimo fotky" : ""}</span>
       </button></li>`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;
 
@@ -2168,11 +2172,11 @@ function renderPriecelie(b, f, activeVid, root){
     <input type="file" id="sp-upload-foto" accept="image/*" hidden>
     <div class="row icon-row">
       <button class="btn ghost icon-btn" id="sp-btn-upload-foto" title="${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}" aria-label="${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}">${IKONA.foto}</button>
-      ${f.fotoUrl ? `<button class="btn ghost icon-btn" id="sp-btn-adding" aria-pressed="${!!adding}" title="${adding?"Ukončiť označovanie":"Označiť diela na fotke"}" aria-label="${adding?"Ukončiť označovanie":"Označiť diela na fotke"}">${IKONA.oznacit}</button>` : ""}
+      <button class="btn ghost icon-btn" id="sp-btn-adding" aria-pressed="${!!adding}" title="${adding?"Ukončiť pridávanie":(f.fotoUrl?"Označiť diela na fotke":"Pridať diela")}" aria-label="${adding?"Ukončiť pridávanie":(f.fotoUrl?"Označiť diela na fotke":"Pridať diela")}">${IKONA.oznacit}</button>
       <span style="flex:1"></span>
       <button class="btn warn icon-btn" id="del-f" title="Zrušiť toto priečelie" aria-label="Zrušiť toto priečelie">${IKONA.zmazat}</button>
     </div>
-    ${f.fotoUrl && adding ? `
+    ${adding ? `
     <div class="row" style="align-items:center">
       <select class="in" id="sp-adding-motiv" style="flex:1;min-width:160px">
         <option value=""${!S.addingVyskyt.motivId?" selected":""}>— bez motívu (priradím neskôr) —</option>
@@ -2191,7 +2195,11 @@ function renderPriecelie(b, f, activeVid, root){
         <button class="tool" id="sp-am-add">Vytvoriť</button>
       </div>
     </details>
-    <p class="hint">Vyber motív a klikaj priamo na fotku – každý klik pridá ďalšie dielo tohto motívu (001.2.1, 001.2.2 …). Motív môžeš kedykoľvek prepnúť.</p>
+    <div class="row"><button class="tool" id="sp-add-bez">+ Pridať dielo${f.fotoUrl ? " bez umiestnenia" : ""}</button></div>
+    ${f.fotoUrl && neumiestnene.length ? `<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span class="hint" style="margin:0">Ešte nie sú na fotke:</span>${neumiestnene.map(v=>`<button class="tool" data-umiestnit="${esc(v.id)}" aria-pressed="${S.addingVyskyt.umiestnit===v.id}">${esc(String(v.cislo||"?"))}</button>`).join("")}</div>` : ""}
+    <p class="hint">${f.fotoUrl
+      ? (S.addingVyskyt.umiestnit ? "Klikni na fotku, kam patrí vybraté dielo." : "Vyber motív a klikaj priamo na fotku – každý klik pridá ďalšie dielo tohto motívu. Dielo pridané bez fotky vyber v riadku „Ešte nie sú na fotke“ a klikni na fotku, kam patrí.")
+      : "Fotku zatiaľ nemáš – vyber motív a pridaj dielo tlačidlom. Na fotku ho umiestniš neskôr, keď ju nahráš."}</p>
     ` : ""}
     ${f.unresolved ? `<div class="row" style="margin-top:12px">
       <button class="btn ghost" id="sp-btn-reassign" aria-pressed="${reassigning}">${reassigning?"Zrušiť presun":"Presunúť na inú stranu domu"}</button>
@@ -2260,6 +2268,22 @@ function wirePriecelie(b, f, root){
     if(S.addingVyskyt) S.addingVyskyt.motivId = m.id;
     render();
   };
+  const novyVyskyt = (x, y)=>({
+    id: "v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    motivId: S.addingVyskyt.motivId || "", nazov:"",
+    x, y, velkost:"", vrstvy:"", stav:"", popis:"", podklady:[], fotoUrl:"", cislo: dalsieCisloDiela(f)
+  });
+  const addBez = panel.querySelector("#sp-add-bez");
+  if(addBez) addBez.onclick = ()=>{
+    if(!S.addingVyskyt) return;
+    const nv = novyVyskyt(null, null);
+    f.vyskyty.push(nv);
+    saveVyskyt(nv, f.id);
+    render();
+  };
+  panel.querySelectorAll("[data-umiestnit]").forEach(el=>{
+    el.onclick = ()=>{ if(!S.addingVyskyt) return; S.addingVyskyt.umiestnit = S.addingVyskyt.umiestnit === el.dataset.umiestnit ? null : el.dataset.umiestnit; render(); };
+  });
   const motivSel = panel.querySelector("#sp-adding-motiv");
   if(motivSel) motivSel.onchange = ()=>{
     if(S.addingVyskyt) S.addingVyskyt.motivId = motivSel.value;
@@ -2273,11 +2297,15 @@ function wirePriecelie(b, f, root){
       const r = img.getBoundingClientRect();
       const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
       const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      const nv = {
-        id: "v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-        motivId: S.addingVyskyt.motivId || "", nazov:"",
-        x, y, velkost:"", vrstvy:"", stav:"", popis:"", podklady:[], fotoUrl:"", cislo: dalsieCisloDiela(f)
-      };
+      // dielo pridané bez fotky sa umiestni na miesto kliknutia
+      const um = S.addingVyskyt.umiestnit && f.vyskyty.find(v=>v.id===S.addingVyskyt.umiestnit);
+      if(um){
+        um.x = x; um.y = y; S.addingVyskyt.umiestnit = null;
+        saveVyskyt(um, f.id);
+        render();
+        return;
+      }
+      const nv = novyVyskyt(x, y);
       f.vyskyty.push(nv);
       saveVyskyt(nv, f.id);
       render();
