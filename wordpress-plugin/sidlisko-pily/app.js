@@ -1735,13 +1735,13 @@ function renderUmelciList(){
     ${editToggle}
     </div>
     ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=> editing ? `
-      <li style="display:block">
-        <div class="row" style="margin:0;align-items:center;flex-wrap:nowrap">
-          <input class="in" type="number" min="1" style="flex:0 0 56px" data-uid="${esc(u.id)}" data-ufield="cislo" value="${esc(u.cislo||"")}" title="Číslo umelca">
-          <input class="in" style="flex:1;min-width:80px" data-uid="${esc(u.id)}" data-ufield="meno" value="${esc(u.meno)}" placeholder="meno umelca">
-        </div>
-        <input class="in" style="width:100%;margin-top:6px" data-uid="${esc(u.id)}" data-ufield="genitiv" value="${esc(u.genitiv||"")}" placeholder="${esc("2. pád do nadpisu Motívy: " + (GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "napr. Jozefa Fedoru"))}" title="Meno v 2. páde (koho? čoho?) – zobrazí sa v nadpise „Motívy …“">
-      </li>` : `
+      <li><div class="fitem fitem-edit">
+        <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
+          <input class="inline-cislo" type="number" min="1" data-uid="${esc(u.id)}" data-ufield="cislo" value="${esc(u.cislo||"")}" title="Číslo umelca" aria-label="Číslo umelca">
+          <input class="inline-text" data-uid="${esc(u.id)}" data-ufield="meno" value="${esc(u.meno)}" placeholder="meno umelca" aria-label="Meno umelca">
+        </span>
+        <button type="button" class="inline-kos" data-udel="${esc(u.id)}" title="Zmazať umelca" aria-label="Zmazať umelca">${IKONA.zmazat}</button>
+      </div>      </li>` : `
       <li><button class="fitem${S.route.umelec===u.id?" is-active":""}" data-u="${esc(u.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
         <span class="fdir">${pMotivov(motivyByUmelec(u.id).length)} · ${pDomov(budovyByUmelec(u.id).length)}</span>
@@ -1783,7 +1783,14 @@ function wireUmelciList(){
       const pole = el.dataset.ufield;
       u[pole] = pole==="cislo" ? cisloOf(el.value) : el.value;
       saveUmelecDebounced(u.id, u);
-      if(S.route.umelec===u.id){ const h = document.querySelector("#sp-mid .nadpis-meno, #sp-detail .nadpis-meno"); if(h) h.textContent = genitivUmelca(u); }
+    };
+  });
+  panel.querySelectorAll("[data-udel]").forEach(el=>{
+    el.onclick = ()=>{
+      const u = DATA.umelci.find(x=>x.id===el.dataset.udel); if(!u) return;
+      if(!confirm("Naozaj zmazať umelca „" + (u.meno||"bez mena") + "“? Jeho motívy ostanú, len bez autora.")) return;
+      zmazUmelca(u);
+      if(S.route.umelec===u.id) goUmelec(null); else render();
     };
   });
   const addUmelecBtn = panel.querySelector("#sp-new-umelec-add");
@@ -2821,7 +2828,9 @@ function renderUmelecDetailPanel(u, root){
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
     <div class="pevna-hlavicka">
-    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy <span class="nadpis-meno">${esc(genitivUmelca(u))}</span> <span class="kod">${motivyU.length}</span></h2>
+    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy ${editing
+      ? `<input class="inline-text nadpis-meno-edit" id="sp-umelecdetail-genitiv" value="${esc(u.genitiv||"")}" placeholder="${esc(GENITIV_UMELCOV[(u.meno||"").trim().replace(/\s+/g," ").toLowerCase()] || "koho? – napr. Jozefa Fedoru")}" title="Meno umelca v 2. páde (koho? čoho?)" aria-label="Meno umelca v 2. páde">`
+      : `<span class="nadpis-meno">${esc(genitivUmelca(u))}</span>`} <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     </div>
 
@@ -2860,7 +2869,7 @@ function wireUmelecDetailPanel(u, R){
   if(menoEl) menoEl.oninput = ()=>{ u.meno = menoEl.value; saveUmelecDebounced(u.id, u); };
   const genEl = R.querySelector("#sp-umelecdetail-genitiv");
   if(genEl) genEl.oninput = ()=>{ u.genitiv = genEl.value; saveUmelecDebounced(u.id, u);
-    const h = R.querySelector(".nadpis-meno"); if(h) h.textContent = genitivUmelca(u); };
+    };
   const popisEl = R.querySelector("#sp-umelecdetail-popis");
   if(popisEl) popisEl.oninput = ()=>{ u.popis = popisEl.value; saveUmelecDebounced(u.id, u); };
   R.querySelectorAll(".fitem[data-b]").forEach(el=>{
@@ -2872,12 +2881,15 @@ function wireUmelecDetailPanel(u, R){
   });
   const du = R.querySelector("#del-umelecdetail");
   if(du) du.onclick = ()=>{
-    DATA.umelci = DATA.umelci.filter(x=>x.id!==u.id);
-    DATA.budovy.forEach(b=>{ if((b.umelecIds||[]).includes(u.id)){ b.umelecIds = b.umelecIds.filter(x=>x!==u.id); saveBudova(b); } });
-    DATA.motivy.forEach(m=>{ if(m.umelecId===u.id){ m.umelecId=""; saveMotiv(m); } });
-    deleteUmelecRemote(u.id);
+    zmazUmelca(u);
     goUmelec(null);
   };
+}
+function zmazUmelca(u){
+  DATA.umelci = DATA.umelci.filter(x=>x.id!==u.id);
+  DATA.budovy.forEach(b=>{ if((b.umelecIds||[]).includes(u.id)){ b.umelecIds = b.umelecIds.filter(x=>x!==u.id); saveBudova(b); } });
+  DATA.motivy.forEach(m=>{ if(m.umelecId===u.id){ m.umelecId=""; saveMotiv(m); } });
+  deleteUmelecRemote(u.id);
 }
 function fieldRow3(label,val,path){
   return `<tr><th>${esc(label)}</th><td><input class="in" data-vpath="${path}" value="${esc(val)}"></td></tr>`;

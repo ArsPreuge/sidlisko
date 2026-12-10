@@ -341,3 +341,15 @@
 .sidlisko-pily-app .nadpis-meno{font-size:13px;color:var(--ink)}
 .sidlisko-pily-app .nadpis-meno:empty{display:none}
 .sidlisko-pily-app .tool[hidden]{display:none!important}
+/* katalóg umelcov v úprave: vyzerá rovnako, len sa dá priamo prepisovať */
+.sidlisko-pily-app .fitem-edit{cursor:default;align-items:center}
+.sidlisko-pily-app .fitem-edit:hover .fname{color:inherit}
+.sidlisko-pily-app .inline-text,.sidlisko-pily-app .inline-cislo{font:inherit;text-transform:inherit;letter-spacing:inherit;color:var(--ink);
+  background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:0;margin:0;outline:none}
+.sidlisko-pily-app .inline-text{flex:1;min-width:0}
+.sidlisko-pily-app .inline-cislo{font-family:var(--mono);font-size:12px;color:var(--survey);width:2.3ch;margin-right:6px;-moz-appearance:textfield}
+.sidlisko-pily-app .inline-cislo::-webkit-outer-spin-button,.sidlisko-pily-app .inline-cislo::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sidlisko-pily-app .inline-text:focus,.sidlisko-pily-app .inline-cislo:focus{border-bottom-color:var(--survey)}
+.sidlisko-pily-app .inline-kos{flex:0 0 auto;background:none;border:0;padding:2px;cursor:pointer;color:var(--ink-2);display:inline-flex}
+.sidlisko-pily-app .inline-kos:hover{color:var(--survey)}
+.sidlisko-pily-app .nadpis-meno-edit{font-size:13px;width:14em;flex:none}
