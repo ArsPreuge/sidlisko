@@ -2648,7 +2648,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
     </select>
     <h3 class="sec">Popis</h3>
     <textarea class="in" id="sp-motivdetail-popis" placeholder="Technika, rozmer, farebnosť…">${esc(m.popis)}</textarea>
-    <div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>
+    ${odUmelca ? "" : `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>`}
     ` : ""}
 
     ${odUmelca ? `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
