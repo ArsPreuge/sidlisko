@@ -1751,7 +1751,7 @@ function renderUmelciList(){
     ${editToggle}
     </div>
     ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=> editing ? `
-      <li><div class="fitem-edit">
+      <li><div class="fitem-edit${S.route.umelec===u.id?" is-active":""}">
         <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
           <input class="inline-cislo" type="number" min="1" data-uid="${esc(u.id)}" data-ufield="cislo" value="${esc(u.cislo||"")}" title="Číslo umelca" aria-label="Číslo umelca">
           <input class="inline-text" data-uid="${esc(u.id)}" data-ufield="meno" value="${esc(u.meno)}" placeholder="meno umelca" aria-label="Meno umelca">
