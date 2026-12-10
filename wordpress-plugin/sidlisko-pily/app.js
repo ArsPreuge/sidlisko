@@ -2693,11 +2693,8 @@ function renderUmelec(u){
     ${editing ? `
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" data-upath="cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
     <input class="in" data-upath="meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
-    <h3 class="sec">Popis</h3>
-    <textarea class="in" data-upath="popis" placeholder="Životopis, pôsobenie, poznámky…">${esc(u.popis)}</textarea>
     ` : `
     <h2 class="title" style="font-size:24px">${esc(u.meno || "bez mena")}</h2>
-    ${u.popis ? `<p class="lead" style="font-size:14px">${esc(u.popis)}</p>` : ""}
     `}
 
     <h3 class="sec">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
@@ -2763,11 +2760,8 @@ function renderUmelecDetailPanel(u, root){
     ${editing ? `
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
     <input class="in" id="sp-umelecdetail-meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
-    <h3 class="sec">Popis</h3>
-    <textarea class="in" id="sp-umelecdetail-popis" placeholder="Životopis, pôsobenie, poznámky…">${esc(u.popis)}</textarea>
     ` : `
     <h2 class="title" style="font-size:24px;padding-right:44px"><span class="kod" style="font-size:16px;margin-right:8px;vertical-align:3px">${esc(u.cislo||"?")}</span>${esc(u.meno || "bez mena")}</h2>
-    ${u.popis ? `<p class="lead" style="font-size:14px">${esc(u.popis)}</p>` : ""}
     `}
 
     <h3 class="sec" style="margin-top:18px">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
