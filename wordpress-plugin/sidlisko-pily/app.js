@@ -719,7 +719,7 @@ async function boot(){
   render(); note();
   const mml = location.hash.match(/^#\/motivy\/([^/]+)/);
   const mm = location.hash.match(/^#\/motiv\/([^/]+)/);
-  const muc = location.hash.match(/^#\/umelci\/([^/]+)/);
+  const muc = location.hash.match(/^#\/umelci\/([^/]+)(?:\/motiv\/([^/]+))?/);
   const mu = location.hash.match(/^#\/umelec\/([^/]+)/);
   const mdi = location.hash.match(/^#\/diela\/([^/]+)/);
   const ml = location.hash.match(/^#\/(budovy|umelci|motivy|diela)$/);
@@ -727,7 +727,7 @@ async function boot(){
   const m = location.hash.match(/^#\/budova\/([^/]+)(?:\/prieceli\/([^/]+))?(?:\/motiv\/([^/]+))?/);
   if(mml) goMotivDetail(mml[1]);
   else if(mm) goMotiv(mm[1]);
-  else if(muc){ goList("umelci"); goUmelec(muc[1]); }
+  else if(muc){ goList("umelci"); goUmelec(muc[1]); if(muc[2]) goUmelecMotiv(muc[1], muc[2]); }
   else if(mu) goUmelec(mu[1]);
   else if(mdi) goDielo(mdi[1]);
   else if(mbu){ go(mbu[1], null, null, {noFit:true}); goUmelec(mbu[2]); }
@@ -897,6 +897,13 @@ function goUmelec(umelecId){
   render();
   panel.scrollTop = 0;
 }
+function goUmelecMotiv(umelecId, motivId){
+  if(motivId !== S.route.motiv){ S.motivDetailEdit = false; if(detailPanel) detailPanel.scrollTop = 0; }
+  S.route = {budova:null, priecelie:null, vyskyt:null, umelec:umelecId, motiv:motivId||null, list:"umelci"};
+  try{ location.hash = "#/umelci/" + umelecId + (motivId ? "/motiv/" + motivId : ""); }catch(_){}
+  if(map && map.isStyleLoaded()) refreshMapSelection();
+  render();
+}
 function goDielo(vyskytId){
   // záložka Diela bola zrušená – dielo sa otvára v jeho dome a priečelí
   const ctx = findVyskytById(vyskytId);
@@ -1055,10 +1062,10 @@ window.addEventListener("hashchange", ()=>{
     }
     return;
   }
-  const muc = location.hash.match(/^#\/umelci\/([^/]+)/);
+  const muc = location.hash.match(/^#\/umelci\/([^/]+)(?:\/motiv\/([^/]+))?/);
   if(muc){
-    if(S.route.umelec !== muc[1] || S.route.list !== "umelci"){
-      S.route = {budova:null, priecelie:null, vyskyt:null, umelec:muc[1], motiv:null, list:"umelci"};
+    if(S.route.umelec !== muc[1] || S.route.list !== "umelci" || (S.route.motiv||null) !== (muc[2]||null)){
+      S.route = {budova:null, priecelie:null, vyskyt:null, umelec:muc[1], motiv:muc[2]||null, list:"umelci"};
       if(map && map.isStyleLoaded()) refreshMapSelection(); render();
     }
     return;
@@ -1137,7 +1144,15 @@ function render(){
     if(u){
       appRoot.classList.add("has-detail");
       renderUmelciList();
-      renderUmelecDetailPanel(u);
+      const mu = S.route.motiv ? DATA.motivy.find(x=>x.id===S.route.motiv) : null;
+      if(mu){
+        // zoznam umelcov | umelec v strednom stĺpci | náhľad motívu v treťom stĺpci
+        appRoot.classList.add("has-mid");
+        renderUmelecDetailPanel(u, midPanel);
+        renderMotivDetailPanel(mu);
+      } else {
+        renderUmelecDetailPanel(u);
+      }
       handled = true;
     }
   }
@@ -1286,7 +1301,7 @@ function motivOptionsHtml(b, selectedId, label){
   return vlastne.concat(vybraty ? [vybraty] : []).map(opt).join("");
 }
 function motivyByUmelec(umelecId){
-  return DATA.motivy.filter(m=>m.umelecId===umelecId);
+  return DATA.motivy.filter(m=>m.umelecId===umelecId).sort((a,b)=>(a.cislo||9999)-(b.cislo||9999));
 }
 function budovyByUmelec(umelecId){
   return DATA.budovy.filter(b=>(b.umelecIds||[]).includes(umelecId));
@@ -2733,7 +2748,8 @@ function wireUmelec(u){
     goUmelec(null);
   };
 }
-function renderUmelecDetailPanel(u){
+function renderUmelecDetailPanel(u, root){
+  const R = root || detailPanel;
   const editing = !!S.umelecDetailEdit;
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
@@ -2741,7 +2757,7 @@ function renderUmelecDetailPanel(u){
   const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
     <a data-umelecdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
-  detailPanel.innerHTML = `<div class="pad">
+  R.innerHTML = `<div class="pad">
     <p class="eyebrow">Umelec č. ${esc(u.cislo||"?")}</p>
     ${editToggle}
     ${editing ? `
@@ -2756,8 +2772,10 @@ function renderUmelecDetailPanel(u){
 
     <h3 class="sec">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
-      <li><span class="fname" style="display:flex;align-items:center;gap:8px"><span class="mchip" style="--mc:${esc(m.farba)}"></span>${esc(m.nazov||"bez názvu")}</span>
-        <span class="fdir">${pDiel(countsAll[m.id]||0)} na sídlisku</span></li>`).join("")}</ul>`
+      <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
+        <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
+        <span class="fdir">${pDiel(countsAll[m.id]||0)} na sídlisku</span>
+      </button></li>`).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív. Priraď ho v zozname motívov.</div>`}
 
     <h3 class="sec">Domy s jeho sgrafitami/reliéfmi <span class="kod">${budovyU.length}</span></h3>
@@ -2773,23 +2791,28 @@ function renderUmelecDetailPanel(u){
 
     ${editing ? `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-umelecdetail">Zmazať umelca</button></div>` : ""}
   </div>`;
-  wireUmelecDetailPanel(u);
+  wireUmelecDetailPanel(u, R);
 }
-function wireUmelecDetailPanel(u){
-  detailPanel.querySelectorAll("[data-umelecdetail-edit]").forEach(el=>{
+function wireUmelecDetailPanel(u, R){
+  R = R || detailPanel;
+  R.querySelectorAll("[data-umelecdetail-edit]").forEach(el=>{
     el.onclick = ()=>{ S.umelecDetailEdit = !S.umelecDetailEdit; render(); };
     el.onkeydown = e => { if(e.key==="Enter") el.click(); };
   });
-  const cisloEl = detailPanel.querySelector("#sp-umelecdetail-cislo");
+  const cisloEl = R.querySelector("#sp-umelecdetail-cislo");
   if(cisloEl) cisloEl.oninput = ()=>{ u.cislo = cisloOf(cisloEl.value); saveUmelecDebounced(u.id, u); };
-  const menoEl = detailPanel.querySelector("#sp-umelecdetail-meno");
+  const menoEl = R.querySelector("#sp-umelecdetail-meno");
   if(menoEl) menoEl.oninput = ()=>{ u.meno = menoEl.value; saveUmelecDebounced(u.id, u); };
-  const popisEl = detailPanel.querySelector("#sp-umelecdetail-popis");
+  const popisEl = R.querySelector("#sp-umelecdetail-popis");
   if(popisEl) popisEl.oninput = ()=>{ u.popis = popisEl.value; saveUmelecDebounced(u.id, u); };
-  detailPanel.querySelectorAll(".fitem").forEach(el=>{
+  R.querySelectorAll(".fitem[data-b]").forEach(el=>{
     el.onclick = ()=> go(el.dataset.b, null, null);
   });
-  const du = detailPanel.querySelector("#del-umelecdetail");
+  // klik na motív otvorí jeho náhľad v ďalšom stĺpci, opätovný klik ho zavrie
+  R.querySelectorAll(".fitem[data-umotiv]").forEach(el=>{
+    el.onclick = ()=> goUmelecMotiv(u.id, S.route.motiv === el.dataset.umotiv ? null : el.dataset.umotiv);
+  });
+  const du = R.querySelector("#del-umelecdetail");
   if(du) du.onclick = ()=>{
     DATA.umelci = DATA.umelci.filter(x=>x.id!==u.id);
     DATA.budovy.forEach(b=>{ if((b.umelecIds||[]).includes(u.id)){ b.umelecIds = b.umelecIds.filter(x=>x!==u.id); saveBudova(b); } });
