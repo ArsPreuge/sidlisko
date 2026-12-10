@@ -2,13 +2,13 @@
 /**
  * Plugin Name: Sídlisko Píly – pasport budov
  * Description: Vloží interaktívny pasport budov, priečelí a výskytov sgrafít (georeferencovaná mapa cez Mapbox, údaje uložené vo WordPresse) cez shortcode [sidlisko_pily].
- * Version: 3.19.5
+ * Version: 3.19.6
  * Author: Ars Preuge
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('SIDLISKO_PILY_VERSION', '3.19.5');
+define('SIDLISKO_PILY_VERSION', '3.19.6');
 
 require_once plugin_dir_path(__FILE__) . 'includes/udaje.php';
 require_once plugin_dir_path(__FILE__) . 'includes/admin-menu.php';

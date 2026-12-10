@@ -1715,7 +1715,7 @@ function zvyrazniDom(id){
 }
 function renderUmelciList(){
   const editing = !!S.umelciEdit;
-  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
+  const editToggle = `<div class="row edit-top">
     <a data-umelci-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   panel.innerHTML = `<div class="pad">
@@ -1802,7 +1802,7 @@ function renderMotivyList(){
     return header + `<ul class="list">${motList.map(motivItemHtml).join("")}</ul>`;
   }).join("");
 
-  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
+  const editToggle = `<div class="row edit-top">
     <a data-motivy-edit-toggle tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
 
@@ -2522,7 +2522,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
     ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
-    <div class="row${(ctx||vDome)?" edit-top":""}" style="justify-content:flex-end;margin-top:6px;margin-bottom:4px">
+    <div class="row edit-top">
       <a data-motivdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
     </div>
     ${editing ? `
@@ -2686,7 +2686,7 @@ function renderUmelec(u){
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
   const countsAll = motivCountsAll();
-  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
+  const editToggle = `<div class="row edit-top">
     <a data-umelec-detail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   panel.innerHTML = `<div class="pad">
@@ -2754,7 +2754,7 @@ function renderUmelecDetailPanel(u, root){
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
   const countsAll = motivCountsAll();
-  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
+  const editToggle = `<div class="row edit-top">
     <a data-umelecdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške

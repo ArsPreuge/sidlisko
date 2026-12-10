@@ -289,7 +289,8 @@
 .sidlisko-pily-app .lightbox .vmark{width:30px;height:30px;font-size:13px}
 .sidlisko-pily-app .lightbox .lightbox-close{position:fixed;top:16px;right:16px;margin:0;float:none}
 /* ceruzka v stĺpci priečelia a v karte diela: vpravo hore namiesto krížika */
-.sidlisko-pily-app #sp-mid .pad,.sidlisko-pily-app #sp-detail .pad{position:relative}
+.sidlisko-pily-app #sp-mid .pad,.sidlisko-pily-app #sp-detail .pad,.sidlisko-pily-app #sp-panel .pad{position:relative}
+.sidlisko-pily-app .pad:has(> .row.edit-top) > .eyebrow,.sidlisko-pily-app .pad:has(> .row.edit-top) > h2.title,.sidlisko-pily-app .pevna-hlavicka > .eyebrow{padding-right:44px}
 .sidlisko-pily-app .row.edit-top{position:absolute;top:10px;right:20px;margin:0 !important;z-index:4}
 .sidlisko-pily-app .photo-wrap:not(.adding) img{cursor:zoom-in}
 .sidlisko-pily-app .lightbox .photo-wrap img{cursor:default}
