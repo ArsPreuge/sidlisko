@@ -1762,11 +1762,12 @@ function renderUmelciList(){
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
         <span class="fdir">${pMotivov(motivyByUmelec(u.id).length)} · ${pDomov(budovyByUmelec(u.id).length)}</span>
       </button></li>`).join("")}</ul>` : `<div class="empty">Zatiaľ žiadni umelci. Pridaj prvého nižšie.</div>`}
-    ${editing ? `
-    <div class="row">
-      <input class="in" id="sp-new-umelec-name" style="flex:1;min-width:140px" placeholder="meno umelca…">
-      <button class="btn ghost" id="sp-new-umelec-add">+ Pridať umelca</button>
-    </div>` : ""}
+    ${editing ? `<ul class="list"><li><div class="fitem-edit">
+        <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
+          <span class="kod" style="width:2.3ch;margin-right:6px;flex:none">${dalsieCisloUmelca()}</span>
+          <input class="inline-text" id="sp-new-umelec-name" placeholder="nový umelec…" aria-label="Meno nového umelca">
+        </span>
+      </div></li></ul>` : ""}
   </div>`;
   rozdelPevnuHlavicku(panel);
   wire();
@@ -1809,16 +1810,20 @@ function wireUmelciList(){
       if(S.route.umelec===u.id) goUmelec(null); else render();
     };
   });
-  const addUmelecBtn = panel.querySelector("#sp-new-umelec-add");
-  if(addUmelecBtn) addUmelecBtn.onclick = ()=>{
-    const nameInput = panel.querySelector("#sp-new-umelec-name");
-    const meno = (nameInput.value||"").trim();
-    if(!meno){ nameInput.focus(); return; }
-    const u = { id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), meno, popis:"", cislo: dalsieCisloUmelca() };
-    DATA.umelci.push(u);
-    saveUmelec(u);
-    render();
-  };
+  const nameInput = panel.querySelector("#sp-new-umelec-name");
+  if(nameInput){
+    // prázdny riadok na konci zoznamu: meno + Enter (alebo klik mimo) pridá umelca
+    nameInput.onkeydown = e => { if(e.key==="Enter") nameInput.blur(); };
+    nameInput.onchange = ()=>{
+      const meno = (nameInput.value||"").trim();
+      if(!meno) return;
+      const u = { id:"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), meno, popis:"", cislo: dalsieCisloUmelca() };
+      DATA.umelci.push(u);
+      saveUmelec(u);
+      render();
+      const dalsi = panel.querySelector("#sp-new-umelec-name"); if(dalsi) dalsi.focus();
+    };
+  }
 }
 function renderMotivyList(){
   const counts = motivCountsAll();
@@ -2893,10 +2898,12 @@ function renderUmelecDetailPanel(u, root){
         <span class="fdir">${pKopii(countsAll[m.id]||0)}</span>
       </button></li>`).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív.</div>`}
-    ${editing ? `<div class="row">
-      <input class="in" id="sp-umelecdetail-novy-motiv" style="flex:1;min-width:140px" placeholder="názov nového motívu…">
-      <button class="btn ghost" id="sp-umelecdetail-pridaj-motiv">+ Pridať motív</button>
-    </div>` : ""}
+    ${editing ? `<ul class="list"><li><div class="fitem-edit">
+        <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
+          <span class="kod" style="margin-right:6px;flex:none">${esc(String(u.cislo||"?"))}.${dalsieCisloMotivu(u.id)}</span>
+          <input class="inline-text" id="sp-umelecdetail-novy-motiv" placeholder="nový motív…" aria-label="Názov nového motívu">
+        </span>
+      </div></li></ul>` : ""}
 
     <h3 class="sec">Domy s jeho sgrafitami/reliéfmi <span class="kod">${budovyU.length}</span></h3>
     ${budovyU.length ? `<ul class="list">${budovyU.map(b=>{
@@ -2936,18 +2943,19 @@ function wireUmelecDetailPanel(u, R){
   R.querySelectorAll(".fitem[data-umotiv]").forEach(el=>{
     el.onclick = ()=> goUmelecMotiv(u.id, S.route.motiv === el.dataset.umotiv ? null : el.dataset.umotiv);
   });
-  const pm = R.querySelector("#sp-umelecdetail-pridaj-motiv"), pmIn = R.querySelector("#sp-umelecdetail-novy-motiv");
-  if(pm && pmIn){
+  const pmIn = R.querySelector("#sp-umelecdetail-novy-motiv");
+  if(pmIn){
     const pridaj = ()=>{
       const nazov = (pmIn.value||"").trim();
-      if(!nazov){ pmIn.focus(); return; }
+      if(!nazov) return;
       const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov, farba:"#8d939a", popis:"", umelecId:u.id, cislo: dalsieCisloMotivu(u.id) };
       DATA.motivy.push(m);
       saveMotiv(m);
       render();
+      const dalsi = R.querySelector("#sp-umelecdetail-novy-motiv"); if(dalsi) dalsi.focus();
     };
-    pm.onclick = pridaj;
-    pmIn.onkeydown = e => { if(e.key==="Enter") pridaj(); };
+    pmIn.onkeydown = e => { if(e.key==="Enter") pmIn.blur(); };
+    pmIn.onchange = pridaj;
   }
   const du = R.querySelector("#del-umelecdetail");
   if(du) du.onclick = ()=>{
