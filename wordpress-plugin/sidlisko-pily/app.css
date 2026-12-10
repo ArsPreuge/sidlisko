@@ -353,3 +353,10 @@
 .sidlisko-pily-app .inline-kos{flex:0 0 auto;background:none;border:0;padding:2px;cursor:pointer;color:var(--ink-2);display:inline-flex}
 .sidlisko-pily-app .inline-kos:hover{color:var(--survey)}
 .sidlisko-pily-app .nadpis-meno-edit{font-size:13px;width:14em;flex:none}
+/* detail umelca (Motívy …): užší stĺpec, o odtieň tmavší, katalóg naň jemne vrhá tieň */
+@media (min-width:901px){
+  .sidlisko-pily-app.has-detail:not(.has-mid):has(#sp-detail.stlpec-umelec) main{grid-template-columns:2.25fr .75fr 1fr}
+  .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) main{grid-template-columns:1.45fr 1fr .75fr 1fr}
+  .sidlisko-pily-app #sp-detail.stlpec-umelec,
+  .sidlisko-pily-app #sp-mid.stlpec-umelec{background:rgba(232,230,225,.9);box-shadow:inset -10px 0 12px -10px rgba(20,22,26,.22)}
+}

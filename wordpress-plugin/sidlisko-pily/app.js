@@ -506,6 +506,7 @@ function bboxLL(poly){
 function pocet(n, tvary){ n = +n||0; return n + " " + (n===1 ? tvary[0] : (n>=2 && n<=4) ? tvary[1] : tvary[2]); }
 const pMotivov = n => pocet(n, ["motív","motívy","motívov"]);
 const pDiel = n => pocet(n, ["dielo","diela","diel"]);
+const pKopii = n => pocet(n, ["kópia","kópie","kópií"]);
 const pPriecelia = n => pocet(n, ["priečelie","priečelia","priečelí"]);
 const pDomov = n => pocet(n, ["dom","domy","domov"]);
 const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1130,6 +1131,7 @@ const midPanel = document.getElementById("sp-mid") || (()=>{
 })();
 function render(){
   if(S.obrysy && (S.route.list!=="nastavenia" || S.route.budova)) S.obrysy = null;
+  [midPanel, detailPanel].forEach(el=> el && el.classList.remove("stlpec-umelec"));
   let handled = false;
   const predMid = S._midPriecelie || null;
   S._midPriecelie = null;
@@ -2857,6 +2859,7 @@ function nadpisMotivyUmelca(u){
 }
 function renderUmelecDetailPanel(u, root){
   const R = root || detailPanel;
+  R.classList.add("stlpec-umelec"); // užší, o odtieň tmavší stĺpec (CSS)
   const editing = !!S.umelecDetailEdit;
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
@@ -2876,7 +2879,7 @@ function renderUmelecDetailPanel(u, root){
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
-        <span class="fdir">${pDiel(countsAll[m.id]||0)} na sídlisku</span>
+        <span class="fdir">${pKopii(countsAll[m.id]||0)}</span>
       </button></li>`).join("")}</ul>`
       : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív.</div>`}
     ${editing ? `<div class="row">
