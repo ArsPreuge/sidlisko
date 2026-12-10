@@ -368,3 +368,8 @@
 /* ceruzky sú zrušené – úpravy zapína prepínač „Editovať“ na mape */
 .sidlisko-pily-app .edit-toggle{display:none !important}
 .sidlisko-pily-app .row:has(> .edit-toggle){display:none !important}
+/* kôš: pri prejdení myšou sa zafarbí len ikonka (téma webu inak dáva tlačidlám červené pozadie) */
+.sidlisko-pily-app .inline-kos,.sidlisko-pily-app .inline-kos:hover,.sidlisko-pily-app .inline-kos:focus,.sidlisko-pily-app .inline-kos:active,
+.sidlisko-pily-app #del-f:hover,.sidlisko-pily-app #del-f:focus{background:transparent !important;box-shadow:none !important;outline:none}
+.sidlisko-pily-app .inline-kos{border:0 !important;padding:2px !important;color:var(--ink-2) !important}
+.sidlisko-pily-app .inline-kos:hover,.sidlisko-pily-app .inline-kos:focus-visible{color:var(--survey) !important}
