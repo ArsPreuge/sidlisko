@@ -1393,8 +1393,13 @@ function renderNastavenia(){
     <div class="row" style="margin-top:8px">
       <button class="tool" id="sp-obrysy-subor">Zo súboru GeoJSON</button>
       <input type="file" id="sp-obrysy-input" accept=".geojson,.json,application/geo+json,application/json" hidden>
-    </div>` : `<div class="empty">Nastavenia sú dostupné len pre prihláseného editora.</div>`}
+    </div>
+    <h3 class="sec">Katalóg všetkých motívov</h3>
+    <p class="hint">Zoznam všetkých motívov naraz, aj tých bez priradeného umelca.</p>
+    <div class="row" style="margin-top:8px"><button class="tool" id="sp-nast-motivy">Otvoriť katalóg motívov</button></div>` : `<div class="empty">Nastavenia sú dostupné len pre prihláseného editora.</div>`}
   </div>`;
+  const nm = panel.querySelector("#sp-nast-motivy");
+  if(nm) nm.onclick = ()=> goList("motivy");
   wire();
   const bs = panel.querySelector("#sp-obrysy-subor"), bi = panel.querySelector("#sp-obrysy-input");
   if(bs && bi){
@@ -2646,7 +2651,9 @@ function wireMotivDetailPanel(m, ctx){
     clearMotivFromVyskyty(m.id);
     deleteMotivRemote(m.id);
     precislujMotivy(m.umelecId);
-    goList("motivy");
+    if(S.route.list==="umelci" && S.route.umelec) goUmelecMotiv(S.route.umelec, null);
+    else if(S.route.budova) closeDetail();
+    else goList("motivy");
   };
   detailPanel.querySelectorAll(".fitem").forEach(el=>{
     el.onclick = ()=> go(el.dataset.b, el.dataset.f||null, el.dataset.v||null);
@@ -2839,7 +2846,11 @@ function renderUmelecDetailPanel(u, root){
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
         <span class="fdir">${pDiel(countsAll[m.id]||0)} na sídlisku</span>
       </button></li>`).join("")}</ul>`
-      : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív. Priraď ho v zozname motívov.</div>`}
+      : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny motív.</div>`}
+    ${editing ? `<div class="row">
+      <input class="in" id="sp-umelecdetail-novy-motiv" style="flex:1;min-width:140px" placeholder="názov nového motívu…">
+      <button class="btn ghost" id="sp-umelecdetail-pridaj-motiv">+ Pridať motív</button>
+    </div>` : ""}
 
     <h3 class="sec">Domy s jeho sgrafitami/reliéfmi <span class="kod">${budovyU.length}</span></h3>
     ${budovyU.length ? `<ul class="list">${budovyU.map(b=>{
@@ -2879,6 +2890,19 @@ function wireUmelecDetailPanel(u, R){
   R.querySelectorAll(".fitem[data-umotiv]").forEach(el=>{
     el.onclick = ()=> goUmelecMotiv(u.id, S.route.motiv === el.dataset.umotiv ? null : el.dataset.umotiv);
   });
+  const pm = R.querySelector("#sp-umelecdetail-pridaj-motiv"), pmIn = R.querySelector("#sp-umelecdetail-novy-motiv");
+  if(pm && pmIn){
+    const pridaj = ()=>{
+      const nazov = (pmIn.value||"").trim();
+      if(!nazov){ pmIn.focus(); return; }
+      const m = { id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), nazov, farba:"#8d939a", popis:"", umelecId:u.id, cislo: dalsieCisloMotivu(u.id) };
+      DATA.motivy.push(m);
+      saveMotiv(m);
+      render();
+    };
+    pm.onclick = pridaj;
+    pmIn.onkeydown = e => { if(e.key==="Enter") pridaj(); };
+  }
   const du = R.querySelector("#del-umelecdetail");
   if(du) du.onclick = ()=>{
     zmazUmelca(u);
