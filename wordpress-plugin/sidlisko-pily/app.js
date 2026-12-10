@@ -2619,13 +2619,13 @@ function renderMotivDetailPanel(m, ctx, vDome){
     ${editing && !odUmelca
       ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
-      : `<h2 class="title${(odUmelca || ctx)?" nadpis-ako-katalog":""}" style="font-size:22px">${odUmelca ? `Motív <span class="kod">${esc(motivKod(m))}</span>` : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
+      : odUmelca ? "" : `<h2 class="title${ctx?" nadpis-ako-katalog":""}" style="font-size:22px">${false ? "" : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
     ${m.fotoUrl
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu">${editing ? `<button type="button" class="foto-nahrat" id="sp-btn-upload-motivdetail-foto" title="Nahrať inú fotku" aria-label="Nahrať inú fotku">${IKONA.foto}</button>` : ""}</div>`
       : editing
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
-    ${odUmelca ? `<p class="eyebrow" style="margin-top:8px">${esc(m.nazov || "bez názvu")}</p>` : ""}
+    ${odUmelca ? `<p class="eyebrow" style="margin-top:8px">${esc(m.nazov || "bez názvu")} · Motív <span class="kod">${esc(motivKod(m))}</span></p>` : ""}
     ${ctx ? `<p class="eyebrow" style="margin-top:8px">Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>` : ""}
     ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
     <div class="row edit-top">
