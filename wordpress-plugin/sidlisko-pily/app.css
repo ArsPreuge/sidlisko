@@ -365,3 +365,6 @@
   @keyframes sp-vysun{from{transform:translateX(100%)}to{transform:none}}
 }
 .sidlisko-pily-app .spat-btn{display:inline-flex;align-items:center;justify-content:center;padding:5px 6px}
+/* ceruzky sú zrušené – úpravy zapína prepínač „Editovať“ na mape */
+.sidlisko-pily-app .edit-toggle{display:none !important}
+.sidlisko-pily-app .row:has(> .edit-toggle){display:none !important}

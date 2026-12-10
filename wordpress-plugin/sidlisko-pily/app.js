@@ -514,7 +514,12 @@ const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">
 /* =========================================================================
    STAV a MAPA
    ========================================================================= */
-const S = { route:{budova:null, priecelie:null, vyskyt:null, umelec:null, motiv:null, list:null}, editMode:false, addingVyskyt:null, budovaTab:"zakladne", budovaEdit:false, priecelieEdit:false, motivyEdit:false, motivDetailEdit:false, reassignPriecelie:null, umelciEdit:false, umelecDetailEdit:false };
+const S = { route:{budova:null, priecelie:null, vyskyt:null, umelec:null, motiv:null, list:null}, editMode:false, addingVyskyt:null, budovaTab:"zakladne", reassignPriecelie:null };
+const UPRAVY = ()=> !!(MOZE_UPRAVOVAT && S.editMode);
+// ceruzky sú zrušené: všetky stĺpce sú v režime úprav práve vtedy, keď je zapnutý prepínač „Editovať“ na mape
+["budovaEdit","priecelieEdit","motivyEdit","motivDetailEdit","umelciEdit","umelecDetailEdit"].forEach(k=>{
+  Object.defineProperty(S, k, { get: ()=> !!(S.editMode && MOZE_UPRAVOVAT), set: ()=>{}, enumerable:true });
+});
 const panel = document.getElementById("sp-panel");
 const appRoot = panel.closest(".sidlisko-pily-app") || document;
 
@@ -932,7 +937,7 @@ function renderEditModeToggle(){
 function setEditMode(on){
   S.editMode = on;
   if(!on){
-    S.reassignPriecelie = null; S.planNastroj = null; // prepínač ovláda len mapu (priečelia)
+    S.reassignPriecelie = null; S.planNastroj = null; S.addingVyskyt = null;
   }
   hoveredEdgeIndex = null;
   if(map && map.getSource && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
@@ -942,8 +947,10 @@ function applyEditMode(){
   // prepínač „Editovať“ ovláda len mapu (pridávanie priečelí);
   // úpravy v paneloch má prihlásený editor dostupné stále
   appRoot.classList.toggle("map-edit-off", !S.editMode);
-  appRoot.classList.toggle("edit-off", !MOZE_UPRAVOVAT);
-  if(MOZE_UPRAVOVAT) return;
+  // bez zapnutého „Editovať“ je všetko len na čítanie (aj pre prihláseného editora)
+  const upravy = !!(MOZE_UPRAVOVAT && S.editMode);
+  appRoot.classList.toggle("edit-off", !upravy);
+  if(upravy) return;
   [panel, detailPanel, document.getElementById("sp-mid")].filter(Boolean).forEach(root=>{
     root.querySelectorAll("input, textarea, select").forEach(el=>{ if(el.type !== "file") el.disabled = true; });
   });
@@ -1869,9 +1876,9 @@ function renderMotivyList(){
     <p class="eyebrow">Katalóg</p>
     <h2 class="title">Motívy sgrafít <span class="kod">${pDiel(totalVyskytov)}</span></h2>
     ${editToggle}
-    ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${MOZE_UPRAVOVAT ? " Pridaj prvý nižšie." : ""}</div>`}
+    ${DATA.motivy.length ? groupsHtml : `<div class="empty">Zatiaľ žiadne motívy v katalógu.${UPRAVY() ? " Pridaj prvý nižšie." : ""}</div>`}
     ${bezMotivu ? `<p class="hint">${pDiel(bezMotivu)} zatiaľ bez priradeného motívu.</p>` : ""}
-    ${MOZE_UPRAVOVAT ? `
+    ${UPRAVY() ? `
     <h3 class="sec">Pridať motív</h3>
     <div class="row">
       <input class="in" id="sp-new-motiv-name" style="flex:1;min-width:140px" placeholder="nový motív…">
@@ -2064,7 +2071,7 @@ function miniPlan(b, activeId, legendHtml, nastroj){
 function budovaTabsHtml(b, activeTab){
   const btn = (key,label)=>`<button class="tool" data-btab="${key}" aria-pressed="${activeTab===key}">${esc(label)}</button>`;
   // označenie domu (napr. 002) slúži zároveň ako záložka s údajmi
-  return `<div class="row" style="margin-top:0;margin-bottom:14px;padding-right:44px">
+  return `<div class="row" style="margin-top:0;margin-bottom:14px">
     <button class="tool spat-btn" data-spat-budovy title="Späť na zoznam budov" aria-label="Späť na zoznam budov"><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="square"/></svg></button>
     ${btn("zakladne", b.kod||b.id)}
     ${btn("priecelia","Priečelia")}
@@ -2469,7 +2476,7 @@ function reassignPriecelieToEdge(b, f, edgeIndex){
 }
 // Formulár „nový motív“ priamo pri výskyte – motív sa vytvorí a hneď priradí.
 function novyMotivFormHtml(b){
-  if(!MOZE_UPRAVOVAT) return "";
+  if(!UPRAVY()) return "";
   return `<h3 class="sec">Nový motív</h3>
     <div class="row" style="margin-top:0">
       <input class="in" id="sp-nm-nazov" style="flex:1;min-width:140px" placeholder="názov motívu, napr. Oberanie ovocia">
@@ -2524,12 +2531,12 @@ function wireCisloDiela(b, f, v){
 function renderAssignMotivPanel(b, f, v){
   detailPanel.innerHTML = `<div class="pad">
     <p class="eyebrow" style="color:var(--survey)">Bez motívu</p>
-    <h2 class="title${MOZE_UPRAVOVAT?" title-row":""}" style="font-size:22px">${MOZE_UPRAVOVAT
+    <h2 class="title${UPRAVY()?" title-row":""}" style="font-size:22px">${UPRAVY()
       ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(f,v))}" title="Číslo bodky na fotke priečelia">`
       : `<span class="kod" style="margin-right:8px">${esc(cisloBodky(f,v))}</span>`}${esc(v.nazov || "bez názvu")}</h2>
-    ${MOZE_UPRAVOVAT ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}
+    ${UPRAVY() ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}
     <div class="empty">Toto dielo zatiaľ nemá priradený motív z katalógu.</div>
-    ${MOZE_UPRAVOVAT && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
+    ${UPRAVY() && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
       <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
           ${motivOptionsHtml(b, null)}
@@ -2958,7 +2965,7 @@ function fieldRow3(label,val,path){
   return `<tr><th>${esc(label)}</th><td><input class="in" data-vpath="${path}" value="${esc(val)}"></td></tr>`;
 }
 function podkladyBlok(arr, scope){
-  if(!MOZE_UPRAVOVAT){
+  if(!UPRAVY()){
     if(!arr || !arr.length) return `<div class="empty">Žiadne podklady.</div>`;
     return `<ul class="list">${arr.map(p=>{
       const nazov = esc(p.nazov || p.url || "podklad");
