@@ -2615,6 +2615,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
   // otvorený z detailu umelca: bez malého riadku hore, nadpis zarovnaný so stĺpcom „Motívy …“
   const odUmelca = !ctx && S.route.list==="umelci" && !!S.route.umelec;
   detailPanel.innerHTML = `<div class="pad">
+    ${odUmelca ? `<p class="eyebrow">${esc(m.nazov || "bez názvu")}</p>` : ""}
     ${(odUmelca || ctx) ? "" : `<p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>`}
     ${editing && !odUmelca
       ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
@@ -2625,7 +2626,6 @@ function renderMotivDetailPanel(m, ctx, vDome){
       : editing
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
-    ${odUmelca ? `<p class="eyebrow" style="margin-top:8px">${esc(m.nazov || "bez názvu")} · Motív <span class="kod">${esc(motivKod(m))}</span></p>` : ""}
     ${ctx ? `<p class="eyebrow" style="margin-top:8px">Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>` : ""}
     ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
     <div class="row edit-top">
@@ -2948,7 +2948,7 @@ function wireUmelecDetailPanel(u, R){
   R.querySelectorAll("[data-um-cislo]").forEach(el=>{ const m = DATA.motivy.find(x=>x.id===el.dataset.umCislo); if(m) wireCisloMotivu(m, el); });
   R.querySelectorAll("[data-um-nazov]").forEach(el=>{
     el.oninput = ()=>{ const m = DATA.motivy.find(x=>x.id===el.dataset.umNazov); if(!m) return; m.nazov = el.value; saveMotivDebounced(m.id, m);
-      const h = detailPanel.querySelector("h2.title"); if(S.route.motiv===m.id && h && R!==detailPanel) h.textContent = m.nazov || "bez názvu"; };
+      const h = detailPanel.querySelector(".pad > p.eyebrow"); if(S.route.motiv===m.id && h && R!==detailPanel) h.textContent = m.nazov || "bez názvu"; };
   });
   R.querySelectorAll("[data-umotiv-otvor]").forEach(el=>{
     el.onclick = e=>{ if(e.target.closest("input,button")) return; const id = el.dataset.umotivOtvor; goUmelecMotiv(u.id, S.route.motiv===id ? null : id); };
