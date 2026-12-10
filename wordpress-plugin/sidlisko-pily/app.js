@@ -2912,16 +2912,7 @@ function renderUmelecDetailPanel(u, root){
         </span>
       </div></li></ul>` : ""}
 
-    <h3 class="sec">Domy s jeho sgrafitami/reliéfmi <span class="kod">${budovyU.length}</span></h3>
-    ${budovyU.length ? `<ul class="list">${budovyU.map(b=>{
-        const kod = b.kod || b.id;
-        const extra = b.nazov || b.adresa || "";
-        return `<li><button class="fitem" data-b="${esc(b.id)}">
-        <span class="fname">${esc(kod)}</span>
-        <span class="fdir">${extra?esc(extra)+" · ":""}${pPriecelia(b.priecelia.length)}</span>
-      </button></li>`;
-      }).join("")}</ul>`
-      : `<div class="empty">Tomuto umelcovi zatiaľ nie je priradený žiadny dom.</div>`}
+
 
     ${editing ? `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-umelecdetail">Zmazať umelca</button></div>` : ""}
   </div>`;
