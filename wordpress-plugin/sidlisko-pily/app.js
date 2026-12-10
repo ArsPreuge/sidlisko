@@ -528,7 +528,8 @@ function sirkaPanelov(){
   const r = vp.getBoundingClientRect();
   const lavy = ["sp-detail","sp-mid","sp-panel"].map(id=>document.getElementById(id))
     .filter(el=> el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== "none")
-    .map(el=> el.getBoundingClientRect().left);
+    // bez posunu animácie (stĺpec sa práve vysúva) – rátame s jeho konečnou polohou
+    .map(el=>{ let dx = 0; try{ dx = new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 || 0; }catch(_){} return el.getBoundingClientRect().left - dx; });
   return lavy.length ? Math.max(0, Math.round(r.right - Math.min(...lavy))) : 0;
 }
 const odsad = p => { const w = sirkaPanelov(); const vp = document.getElementById("sp-viewport");
@@ -1131,7 +1132,8 @@ const midPanel = document.getElementById("sp-mid") || (()=>{
 })();
 function render(){
   if(S.obrysy && (S.route.list!=="nastavenia" || S.route.budova)) S.obrysy = null;
-  [midPanel, detailPanel].forEach(el=> el && el.classList.remove("stlpec-umelec"));
+  [midPanel, detailPanel].forEach(el=> el && el.classList.remove("stlpec-umelec", "vysun"));
+  S._umelecPred = S._umelecOtvoreny || null; S._umelecOtvoreny = null;
   let handled = false;
   const predMid = S._midPriecelie || null;
   S._midPriecelie = null;
@@ -2859,7 +2861,10 @@ function nadpisMotivyUmelca(u){
 }
 function renderUmelecDetailPanel(u, root){
   const R = root || detailPanel;
-  R.classList.add("stlpec-umelec"); // užší, o odtieň tmavší stĺpec (CSS)
+  R.classList.add("stlpec-umelec"); // užší stĺpec s tieňom od katalógu (CSS)
+  // pri otvorení iného umelca sa stĺpec vysunie spod katalógu
+  if(S._umelecPred !== u.id){ R.classList.remove("vysun"); void R.offsetWidth; R.classList.add("vysun"); }
+  S._umelecOtvoreny = u.id;
   const editing = !!S.umelecDetailEdit;
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
