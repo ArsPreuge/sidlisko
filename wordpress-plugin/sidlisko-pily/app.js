@@ -2761,7 +2761,7 @@ function renderUmelecDetailPanel(u, root){
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
     <input class="in" id="sp-umelecdetail-meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
     ` : `
-    <h2 class="title" style="font-size:24px;padding-right:44px"><span class="kod" style="font-size:16px;margin-right:8px;vertical-align:3px">${esc(u.cislo||"?")}</span>${esc(u.meno || "bez mena")}</h2>
+    <p class="eyebrow" style="padding-right:44px">${esc(u.cislo||"?")} · ${esc(u.meno || "bez mena")}</p>
     `}
 
     <h3 class="sec" style="margin-top:18px">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
