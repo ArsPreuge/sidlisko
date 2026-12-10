@@ -538,7 +538,7 @@ function facadesFC(){
       const f = findFacadeByEdge(b, i);
       return {
         type:"Feature",
-        properties:{ edgeIndex:i, isFacade: !!f, active: !!f && f.id===S.route.priecelie, hover: i===hoveredEdgeIndex },
+        properties:{ edgeIndex:i, isFacade: !!f, active: !!f && f.id===S.route.priecelie, vyber: !!S.route.priecelie, hover: i===hoveredEdgeIndex },
         geometry:{ type:"LineString", coordinates:[a,c] }
       };
     }).filter(ft=> S.editMode || ft.properties.isFacade) // bez editovania len existujúce priečelia
@@ -636,7 +636,8 @@ async function boot(){
     paint:{"line-width":18, "line-opacity":0}});
   map.addLayer({id:"facades-line", type:"line", source:"facades",
     paint:{"line-color":["case",
-             ["get","active"], "#a0a09f",
+             ["get","active"], "#d0342c",
+             ["all", ["get","isFacade"], ["get","vyber"]], "#a0a09f",
              ["get","isFacade"], "#d0342c",
              "#b9b6ae"],
            "line-width":["case",
