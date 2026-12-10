@@ -2891,7 +2891,7 @@ function renderUmelecDetailPanel(u, root){
   R.innerHTML = `<div class="pad">
     <div class="pevna-hlavicka">
     <p class="eyebrow">${esc(u.meno || "bez mena")}</p>
-    <h2 class="title">Motívy autora <span class="kod">${motivyU.length}</span></h2>
+    <h2 class="title" style="font-size:22px;line-height:26.5px;padding-top:5px;margin-bottom:-1px">Motívy autora <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     <div class="edit-miesto"></div>
     </div>
