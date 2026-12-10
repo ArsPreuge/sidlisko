@@ -340,3 +340,4 @@
 /* meno umelca v nadpise „Motívy …“ – malé ako počet */
 .sidlisko-pily-app .nadpis-meno{font-size:13px;color:var(--ink)}
 .sidlisko-pily-app .nadpis-meno:empty{display:none}
+.sidlisko-pily-app .tool[hidden]{display:none!important}

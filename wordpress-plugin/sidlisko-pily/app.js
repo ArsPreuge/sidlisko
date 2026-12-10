@@ -722,7 +722,7 @@ async function boot(){
   const muc = location.hash.match(/^#\/umelci\/([^/]+)(?:\/motiv\/([^/]+))?/);
   const mu = location.hash.match(/^#\/umelec\/([^/]+)/);
   const mdi = location.hash.match(/^#\/diela\/([^/]+)/);
-  const ml = location.hash.match(/^#\/(budovy|umelci|motivy|diela)$/);
+  const ml = location.hash.match(/^#\/(budovy|umelci|motivy|diela|nastavenia)$/);
   const mbu = location.hash.match(/^#\/budova\/([^/]+)\/umelec\/([^/]+)/);
   const m = location.hash.match(/^#\/budova\/([^/]+)(?:\/prieceli\/([^/]+))?(?:\/motiv\/([^/]+))?/);
   if(mml) goMotivDetail(mml[1]);
@@ -1033,6 +1033,7 @@ function activeTab(){
   if(S.route.list==="budovy" || S.route.budova) return "budovy";
   if(S.route.list==="umelci" || S.route.umelec) return "umelci";
   if(S.route.list==="motivy" || S.route.motiv) return "motivy";
+  if(S.route.list==="nastavenia") return "nastavenia";
   return "prehlad";
 }
 function updateTabs(){
@@ -1042,6 +1043,8 @@ function updateTabs(){
   });
 }
 function wireTabs(){
+  // Nastavenia vidí len prihlásený editor
+  appRoot.querySelectorAll('[data-tab="nastavenia"]').forEach(btn=>{ btn.hidden = !MOZE_UPRAVOVAT; });
   appRoot.querySelectorAll("[data-tab]").forEach(btn=>{
     btn.onclick = ()=> goList(btn.dataset.tab);
   });
@@ -1093,7 +1096,7 @@ window.addEventListener("hashchange", ()=>{
     }
     return;
   }
-  const ml = location.hash.match(/^#\/(budovy|umelci|motivy|diela)$/);
+  const ml = location.hash.match(/^#\/(budovy|umelci|motivy|diela|nastavenia)$/);
   if(ml){
     if(S.route.list !== ml[1] || S.route.budova || S.route.umelec){
       S.route = {budova:null, priecelie:null, vyskyt:null, umelec:null, list:ml[1]};
@@ -1126,7 +1129,7 @@ const midPanel = document.getElementById("sp-mid") || (()=>{
   return a;
 })();
 function render(){
-  if(S.obrysy && (S.route.list!=="budovy" || S.route.budova)) S.obrysy = null;
+  if(S.obrysy && (S.route.list!=="nastavenia" || S.route.budova)) S.obrysy = null;
   let handled = false;
   const predMid = S._midPriecelie || null;
   S._midPriecelie = null;
@@ -1225,6 +1228,7 @@ function render(){
     else if(S.route.list==="umelci") renderUmelciList();
     else if(S.route.list==="motivy") renderMotivyList();
     else if(S.route.list==="diela") renderDielaList();
+    else if(S.route.list==="nastavenia") renderNastavenia();
     else renderPrehlad();
   }
   if(!appRoot.classList.contains("has-mid")) midPanel.innerHTML = "";
@@ -1353,18 +1357,13 @@ function renderPrehlad(){
   wire();
 }
 function renderBudovyList(){
-  if(S.obrysy){ renderObrysyNahlad(); return; }
   const n = DATA.budovy.length;
   panel.innerHTML = `<div class="pad">
-    <p class="eyebrow">Zoznam</p>
+    <div class="pevna-hlavicka">
+    <p class="eyebrow">Katalóg</p>
     <h2 class="title">Budovy <span class="kod">${n}</span></h2>
-    ${MOZE_UPRAVOVAT ? `<details class="obrysy-box"><summary class="hint" style="cursor:pointer">Prevziať opravené obrysy domov z Mapboxu</summary>
-      <div class="row" style="margin-top:8px">
-        <button class="tool" id="sp-obrysy-subor">Zo súboru GeoJSON</button>
-        <input type="file" id="sp-obrysy-input" accept=".geojson,.json,application/geo+json,application/json" hidden>
-      </div>
-      <p class="hint">Súbor stiahneš v Mapboxe: Data Workbench → Legacy datasets → menu pri datasete s budovami → Download (GeoJSON). Najprv sa ukáže prehľad zmien, uloží sa až po potvrdení.</p>
-    </details>` : ""}
+    <div class="edit-miesto"></div>
+    </div>
     ${n ? `<ul class="list">${DATA.budovy.slice().sort((x,y)=>String(x.kod||x.id).localeCompare(String(y.kod||y.id), "sk", {numeric:true, sensitivity:"base"})).map(b=>{
         const kod = b.kod || b.id;
         const s = budovaStats(b);
@@ -1375,17 +1374,28 @@ function renderBudovyList(){
       </button></li>`;
       }).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne domy.</div>`}
   </div>`;
+  rozdelPevnuHlavicku(panel);
   wire();
   panel.querySelectorAll(".list .fitem[data-b]").forEach(el=>{
     el.addEventListener("mouseenter", ()=> zvyrazniDom(el.dataset.b));
     el.addEventListener("mouseleave", ()=> zvyrazniDom(null));
   });
-  const bm = panel.querySelector("#sp-obrysy-mapa");
-  if(bm) bm.onclick = async ()=>{
-    bm.disabled = true; bm.textContent = "Načítavam…";
-    try{ pripravObrysy(await obrysyZMapy(), "mapa"); }
-    catch(err){ alert(err.message || String(err)); bm.disabled = false; bm.textContent = "Z mapy"; }
-  };
+}
+function renderNastavenia(){
+  if(S.obrysy){ renderObrysyNahlad(); return; }
+  panel.innerHTML = `<div class="pad">
+    <p class="eyebrow">Pasport</p>
+    <h2 class="title">Nastavenia</h2>
+    <div class="edit-miesto"></div>
+    ${MOZE_UPRAVOVAT ? `
+    <h3 class="sec">Prevziať opravené obrysy domov z Mapboxu</h3>
+    <p class="hint">Súbor stiahneš v Mapboxe: Data Workbench → Legacy datasets → menu pri datasete s budovami → Download (GeoJSON). Najprv sa ukáže prehľad zmien, uloží sa až po potvrdení.</p>
+    <div class="row" style="margin-top:8px">
+      <button class="tool" id="sp-obrysy-subor">Zo súboru GeoJSON</button>
+      <input type="file" id="sp-obrysy-input" accept=".geojson,.json,application/geo+json,application/json" hidden>
+    </div>` : `<div class="empty">Nastavenia sú dostupné len pre prihláseného editora.</div>`}
+  </div>`;
+  wire();
   const bs = panel.querySelector("#sp-obrysy-subor"), bi = panel.querySelector("#sp-obrysy-input");
   if(bs && bi){
     bs.onclick = ()=> bi.click();
