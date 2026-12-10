@@ -296,7 +296,7 @@
 .sidlisko-pily-app .umelec-link:hover{text-decoration:underline}
 .sidlisko-pily-app .fname-budova{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sidlisko-pily-app .fname-budova + .fdir{flex:none}
-.sidlisko-pily-app .fadresa{margin-left:4px;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.sidlisko-pily-app .fadresa{margin-left:10px;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink-2)}
 /* počítač: mapa siaha až pod panely vpravo, panely sú jemne priehľadné */
 @media (min-width:901px){
   .sidlisko-pily-app #sp-viewport{grid-column:1 / -1;grid-row:1;border-right:0}

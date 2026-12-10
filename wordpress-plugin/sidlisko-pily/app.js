@@ -1288,7 +1288,7 @@ function renderBudovyList(){
         const s = budovaStats(b);
         const adresa = b.adresa || b.nazov || "";
         return `<li><button class="fitem" data-b="${b.id}">
-        <span class="fname fname-budova"><span class="kod" style="margin-right:6px">${esc(kod)}</span>${adresa ? `<span class="fadresa">${esc(adresa)}</span>` : ""}</span>
+        <span class="fname fname-budova">${esc(kod)}${adresa ? `<span class="fadresa">${esc(adresa)}</span>` : ""}</span>
         <span class="fdir">${pMotivov(s.motivov)} · ${pDiel(s.diel)}</span>
       </button></li>`;
       }).join("")}</ul>` : `<div class="empty">Zatiaľ žiadne domy.</div>`}
