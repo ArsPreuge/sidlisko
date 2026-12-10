@@ -2616,7 +2616,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
   const odUmelca = !ctx && S.route.list==="umelci" && !!S.route.umelec;
   detailPanel.innerHTML = `<div class="pad">
     ${(odUmelca || ctx) ? "" : `<p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>`}
-    ${editing
+    ${editing && !odUmelca
       ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
       : `<h2 class="title${(odUmelca || ctx)?" nadpis-ako-katalog":""}" style="font-size:22px">${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}</h2>`}
@@ -2892,7 +2892,14 @@ function renderUmelecDetailPanel(u, root){
     ${editToggle}
     </div>
 
-    ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
+    ${motivyU.length ? `<ul class="list">${motivyU.map(m=> editing ? `
+      <li><div class="fitem-edit${S.route.motiv===m.id?" is-active":""}" data-umotiv-otvor="${esc(m.id)}" style="cursor:pointer" title="Otvoriť náhľad motívu">
+        <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
+          <span class="kod">${esc(String(u.cislo||"?"))}.</span><input class="inline-cislo" type="number" min="1" data-um-cislo="${esc(m.id)}" value="${esc(m.cislo||"")}" title="Poradie motívu – ostatné sa prečíslujú" aria-label="Číslo motívu">
+          <input class="inline-text" data-um-nazov="${esc(m.id)}" value="${esc(m.nazov)}" placeholder="názov motívu" aria-label="Názov motívu">
+        </span>
+        <button type="button" class="inline-kos" data-um-zmaz="${esc(m.id)}" title="Zmazať motív" aria-label="Zmazať motív">${IKONA.zmazat}</button>
+      </div></li>` : `
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
         <span class="fdir">${pKopii(countsAll[m.id]||0)}</span>
@@ -2942,6 +2949,26 @@ function wireUmelecDetailPanel(u, R){
   // klik na motív otvorí jeho náhľad v ďalšom stĺpci, opätovný klik ho zavrie
   R.querySelectorAll(".fitem[data-umotiv]").forEach(el=>{
     el.onclick = ()=> goUmelecMotiv(u.id, S.route.motiv === el.dataset.umotiv ? null : el.dataset.umotiv);
+  });
+  R.querySelectorAll("[data-um-cislo]").forEach(el=>{ const m = DATA.motivy.find(x=>x.id===el.dataset.umCislo); if(m) wireCisloMotivu(m, el); });
+  R.querySelectorAll("[data-um-nazov]").forEach(el=>{
+    el.oninput = ()=>{ const m = DATA.motivy.find(x=>x.id===el.dataset.umNazov); if(!m) return; m.nazov = el.value; saveMotivDebounced(m.id, m);
+      const h = detailPanel.querySelector("h2.title"); if(S.route.motiv===m.id && h && R!==detailPanel) h.textContent = m.nazov || "bez názvu"; };
+  });
+  R.querySelectorAll("[data-umotiv-otvor]").forEach(el=>{
+    el.onclick = e=>{ if(e.target.closest("input,button")) return; const id = el.dataset.umotivOtvor; goUmelecMotiv(u.id, S.route.motiv===id ? null : id); };
+  });
+  R.querySelectorAll("[data-um-zmaz]").forEach(el=>{
+    el.onclick = ()=>{
+      const m = DATA.motivy.find(x=>x.id===el.dataset.umZmaz); if(!m) return;
+      const st = motivStats(m.id);
+      if(!confirm("Zmazať motív „" + motivKod(m) + " " + (m.nazov||"bez názvu") + "“?" + (st.diel ? "\n\n" + pDiel(st.diel) + " na sídlisku ostane na fotkách, len bez priradeného motívu." : ""))) return;
+      DATA.motivy = DATA.motivy.filter(x=>x.id!==m.id);
+      clearMotivFromVyskyty(m.id);
+      deleteMotivRemote(m.id);
+      precislujMotivy(m.umelecId);
+      if(S.route.motiv===m.id) goUmelecMotiv(u.id, null); else render();
+    };
   });
   const pmIn = R.querySelector("#sp-umelecdetail-novy-motiv");
   if(pmIn){

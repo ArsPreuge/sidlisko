@@ -373,3 +373,4 @@
 .sidlisko-pily-app #del-f:hover,.sidlisko-pily-app #del-f:focus{background:transparent !important;box-shadow:none !important;outline:none}
 .sidlisko-pily-app .inline-kos{border:0 !important;padding:2px !important;color:var(--ink-2) !important}
 .sidlisko-pily-app .inline-kos:hover,.sidlisko-pily-app .inline-kos:focus-visible{color:var(--survey) !important}
+.sidlisko-pily-app .fitem-edit.is-active .inline-text{color:var(--survey)}
