@@ -100,7 +100,8 @@ function cisloOf(v){ const n = parseInt(v, 10); return Number.isFinite(n) && n >
 function maxCislo(arr){ return arr.reduce((mx, x)=> Math.max(mx, x.cislo||0), 0); }
 function dalsieCisloUmelca(){ return maxCislo(DATA.umelci) + 1; }
 function dalsieCisloMotivu(umelecId, okremId){
-  return maxCislo(DATA.motivy.filter(m=> (m.umelecId||"") === (umelecId||"") && m.id !== okremId)) + 1;
+  // najnižšie voľné číslo – po zmazaní motívu sa medzera znova využije
+  return najmensieVolne(DATA.motivy.filter(m=> (m.umelecId||"") === (umelecId||"") && m.id !== okremId));
 }
 function dalsieCisloPriecelia(b){ return maxCislo(b.priecelia) + 1; }
 function dalsieCisloDiela(f){ return maxCislo(f.vyskyty) + 1; }
