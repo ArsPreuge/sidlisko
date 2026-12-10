@@ -1678,7 +1678,7 @@ function renderMotivyList(){
 
   const motivStatsLabel = m => {
     const st = motivStats(m.id);
-    return `${st.budov} ${st.budov===1?"dome":"domoch"} · ${st.priecelia} ${st.priecelia===1?"priečelí":"priečeliach"} · ${st.diel}×`;
+    return `${st.budov} ${st.budov===1?"dome":"domoch"} · ${st.diel}×`;
   };
 
   const motivItemView = m => `<li><button class="fitem" data-mid="${esc(m.id)}">
