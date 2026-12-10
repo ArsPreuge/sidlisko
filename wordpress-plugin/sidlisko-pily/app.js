@@ -2065,6 +2065,7 @@ function budovaTabsHtml(b, activeTab){
   const btn = (key,label)=>`<button class="tool" data-btab="${key}" aria-pressed="${activeTab===key}">${esc(label)}</button>`;
   // označenie domu (napr. 002) slúži zároveň ako záložka s údajmi
   return `<div class="row" style="margin-top:0;margin-bottom:14px;padding-right:44px">
+    <button class="tool spat-btn" data-spat-budovy title="Späť na zoznam budov" aria-label="Späť na zoznam budov"><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="square"/></svg></button>
     ${btn("zakladne", b.kod||b.id)}
     ${btn("priecelia","Priečelia")}
     ${btn("motivy","Motívy")}
@@ -3043,6 +3044,7 @@ function wire(b, f, v, root){
       else render();
     };
   });
+  panel.querySelectorAll("[data-spat-budovy]").forEach(el=>{ el.onclick = ()=> goList("budovy"); });
   panel.querySelectorAll("[data-edit-toggle]").forEach(el=>{
     el.onclick = ()=>{ S.budovaEdit = !S.budovaEdit; render(); };
     el.onkeydown = e => { if(e.key==="Enter") el.click(); };
