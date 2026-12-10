@@ -2752,19 +2752,18 @@ function renderUmelecDetailPanel(u, root){
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
   const countsAll = motivCountsAll();
-  const editToggle = `<div class="row edit-top">
+  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
     <a data-umelecdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
+  // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
+    <p class="eyebrow">${esc(u.meno || "bez mena")}</p>
+    <h2 class="title">Motívy <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     ${editing ? `
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
     <input class="in" id="sp-umelecdetail-meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
-    ` : `
-    <p class="eyebrow" style="padding-right:44px">${esc(u.cislo||"?")} · ${esc(u.meno || "bez mena")}</p>
-    `}
-
-    <h3 class="sec" style="margin-top:18px">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
+    ` : ""}
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
