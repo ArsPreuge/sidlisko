@@ -1656,7 +1656,7 @@ function renderUmelciList(){
     <p class="eyebrow">Katalóg</p>
     <h2 class="title">Umelci <span class="kod">${DATA.umelci.length}</span></h2>
     ${editToggle}
-    ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.map(u=>`
+    ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=>`
       <li><button class="fitem" data-u="${esc(u.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
         <span class="fdir">${pMotivov(motivyByUmelec(u.id).length)} · ${pDomov(budovyByUmelec(u.id).length)}</span>
