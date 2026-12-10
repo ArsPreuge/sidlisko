@@ -48,7 +48,7 @@ async function loadFromSupabase(){
     alert("Nepodarilo sa načítať dáta z databázy: " + ((e1&&e1.message)||(e2&&e2.message)||(e3&&e3.message)||(e4&&e4.message)||(e5&&e5.message)));
     return;
   }
-  DATA.umelci = (umelciRows||[]).map(r=>({ id: r.id, meno: r.meno||"", popis: r.popis||"", cislo: cisloOf(r.cislo) }));
+  DATA.umelci = (umelciRows||[]).map(r=>({ id: r.id, meno: r.meno||"", genitiv: r.genitiv||"", popis: r.popis||"", cislo: cisloOf(r.cislo) }));
   DATA.motivy = (motivyRows||[]).map(r=>({
     id: r.id, nazov: r.nazov||"", farba: r.farba||"#8d939a", popis: r.popis||"", umelecId: r.umelec_id||"", fotoUrl: r.foto_url||"", cislo: cisloOf(r.cislo)
   }));
@@ -205,7 +205,7 @@ function motivRow(m){
   return { id:m.id, nazov:m.nazov, farba:m.farba, popis:m.popis, umelec_id:m.umelecId||null, foto_url:m.fotoUrl||"", cislo:m.cislo||null, updated_at:new Date().toISOString() };
 }
 function umelecRow(u){
-  return { id:u.id, meno:u.meno, popis:u.popis, cislo:u.cislo||null, updated_at:new Date().toISOString() };
+  return { id:u.id, meno:u.meno, genitiv:u.genitiv||"", popis:u.popis, cislo:u.cislo||null, updated_at:new Date().toISOString() };
 }
 function vyskytRow(v, prieceleId){
   return { id:v.id, priecelie_id:prieceleId, motiv_id:v.motivId||null, nazov:v.nazov, x:v.x, y:v.y,
@@ -2765,6 +2765,11 @@ function wireUmelec(u){
     goUmelec(null);
   };
 }
+// nadpis „Motívy Jozefa Fedoru“ – meno v 2. páde zadáva editor ručne (automatické skloňovanie by bolo často zlé)
+function nadpisMotivyUmelca(u){
+  const g = (u.genitiv||"").trim();
+  return g ? "Motívy " + g : "Motívy tohto umelca";
+}
 function renderUmelecDetailPanel(u, root){
   const R = root || detailPanel;
   const editing = !!S.umelecDetailEdit;
@@ -2777,13 +2782,14 @@ function renderUmelecDetailPanel(u, root){
   // stĺpec zrkadlí katalóg umelcov: malé meno hore, veľký nadpis Motívy, ceruzka a zoznam na rovnakej výške
   R.innerHTML = `<div class="pad">
     <div class="pevna-hlavicka">
-    <p class="eyebrow">${esc(u.meno || "bez mena")}</p>
-    <h2 class="title nadpis-ako-katalog" style="font-size:22px">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h2>
+    <h2 class="title nadpis-ako-katalog" style="font-size:22px">${esc(nadpisMotivyUmelca(u))} <span class="kod">${motivyU.length}</span></h2>
     ${editToggle}
     </div>
     ${editing ? `
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
     <input class="in" id="sp-umelecdetail-meno" value="${esc(u.meno)}" placeholder="Meno umelca" style="font-family:var(--sans);font-size:24px;text-transform:uppercase;letter-spacing:.02em">
+    <label class="hint" style="display:block;margin-top:8px">Meno v 2. páde, do nadpisu „Motívy …“ (napr. Jozefa Fedoru)
+      <input class="in" id="sp-umelecdetail-genitiv" value="${esc(u.genitiv||"")}" placeholder="koho? čoho? – napr. Jozefa Fedoru" style="margin-top:4px"></label>
     ` : ""}
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
@@ -2818,6 +2824,9 @@ function wireUmelecDetailPanel(u, R){
   if(cisloEl) cisloEl.oninput = ()=>{ u.cislo = cisloOf(cisloEl.value); saveUmelecDebounced(u.id, u); };
   const menoEl = R.querySelector("#sp-umelecdetail-meno");
   if(menoEl) menoEl.oninput = ()=>{ u.meno = menoEl.value; saveUmelecDebounced(u.id, u); };
+  const genEl = R.querySelector("#sp-umelecdetail-genitiv");
+  if(genEl) genEl.oninput = ()=>{ u.genitiv = genEl.value; saveUmelecDebounced(u.id, u);
+    const h = R.querySelector(".nadpis-ako-katalog"); if(h && h.firstChild) h.firstChild.nodeValue = nadpisMotivyUmelca(u) + " "; };
   const popisEl = R.querySelector("#sp-umelecdetail-popis");
   if(popisEl) popisEl.oninput = ()=>{ u.popis = popisEl.value; saveUmelecDebounced(u.id, u); };
   R.querySelectorAll(".fitem[data-b]").forEach(el=>{
