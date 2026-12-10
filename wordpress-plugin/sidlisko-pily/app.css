@@ -342,7 +342,7 @@
 .sidlisko-pily-app .nadpis-meno:empty{display:none}
 .sidlisko-pily-app .tool[hidden]{display:none!important}
 /* katalóg umelcov v úprave: vyzerá rovnako, len sa dá priamo prepisovať */
-.sidlisko-pily-app .fitem-edit{cursor:default;align-items:center}
+.sidlisko-pily-app .fitem-edit{display:flex;justify-content:space-between;gap:10px;width:100%;padding:9px 0;cursor:default;align-items:center}
 .sidlisko-pily-app .fitem-edit:hover .fname{color:inherit}
 .sidlisko-pily-app .inline-text,.sidlisko-pily-app .inline-cislo{font:inherit;text-transform:inherit;letter-spacing:inherit;color:var(--ink);
   background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:0;margin:0;outline:none}
