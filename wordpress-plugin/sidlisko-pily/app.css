@@ -328,3 +328,4 @@
 .sidlisko-pily-app #sp-panel::-webkit-scrollbar,
 .sidlisko-pily-app #sp-mid::-webkit-scrollbar,
 .sidlisko-pily-app #sp-detail::-webkit-scrollbar{display:none;width:0;height:0}
+.sidlisko-pily-app .edit-miesto{height:32px}
