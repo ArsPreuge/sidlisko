@@ -390,3 +390,7 @@
   background:rgba(255,255,255,.45) !important;color:var(--ink) !important;border:1px solid rgba(255,255,255,.6) !important;border-radius:0;box-shadow:none !important}
 .sidlisko-pily-app .foto-nahrat:hover{color:var(--survey) !important;border-color:var(--survey) !important;background:rgba(255,255,255,.85) !important}
 .sidlisko-pily-app .foto-nahrat svg{width:18px;height:18px}
+/* stĺpec Motívy autora vrhá rovnaký jemný tieň na náhľad motívu */
+@media (min-width:901px){
+  .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) #sp-detail{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
+}
