@@ -790,7 +790,7 @@ function go(budovaId, prieceleId, vyskytId, opts){
   render();
   if(budovaId && zmenaBudovy && !opts.noFit && map){
     const b = DATA.budovy.find(x=>x.id===budovaId);
-    if(b) map.fitBounds(bboxLL(b.poly), {padding:odsad(100), maxZoom:19, duration:600});
+    if(b) map.fitBounds(bboxLL(b.poly), {padding:odsad(150), maxZoom:18, duration:600});
   }
   panel.scrollTop = 0;
 }
