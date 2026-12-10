@@ -345,7 +345,7 @@
 .sidlisko-pily-app .fitem-edit{display:flex;justify-content:space-between;gap:10px;width:100%;padding:9px 0;cursor:default;align-items:center}
 .sidlisko-pily-app .fitem-edit:hover .fname{color:inherit}
 .sidlisko-pily-app .inline-text,.sidlisko-pily-app .inline-cislo{font:inherit;text-transform:inherit;letter-spacing:inherit;color:var(--ink);
-  background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:0;margin:0;outline:none}
+  background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:0;margin:0;outline:none}
 .sidlisko-pily-app .inline-text{flex:1;min-width:0}
 .sidlisko-pily-app .inline-cislo{font-family:var(--mono);font-size:12px;color:var(--survey);width:2.3ch;margin-right:6px;-moz-appearance:textfield}
 .sidlisko-pily-app .inline-cislo::-webkit-outer-spin-button,.sidlisko-pily-app .inline-cislo::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
