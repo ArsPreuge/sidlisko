@@ -319,7 +319,14 @@
 /* hlavička katalógu ostáva pri posúvaní zoznamu hore */
 .sidlisko-pily-app .pevna-hlavicka{position:sticky;top:0;z-index:3;margin:-20px -20px 0;padding:20px 20px 0;background:var(--paper)}
 @media (min-width:901px){
-  .sidlisko-pily-app .pevna-hlavicka{background:rgba(244,243,240,.98);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  /* stĺpec s pevnou hlavičkou: posúva sa len časť pod hlavičkou, hlavička je rovnako priehľadná ako stĺpec */
+  .sidlisko-pily-app #sp-panel:has(> .pad > .pevna-hlavicka),
+  .sidlisko-pily-app #sp-mid:has(> .pad > .pevna-hlavicka),
+  .sidlisko-pily-app #sp-detail:has(> .pad > .pevna-hlavicka){overflow:hidden;padding-bottom:0}
+  .sidlisko-pily-app .pad:has(> .pevna-hlavicka){display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding-bottom:0}
+  .sidlisko-pily-app .pevna-hlavicka{position:relative;flex:none;background:transparent}
+  .sidlisko-pily-app .posuvna-cast{flex:1;min-height:0;overflow-y:auto;margin:0 -20px;padding:0 20px 60px;scrollbar-width:none}
+  .sidlisko-pily-app .posuvna-cast::-webkit-scrollbar{display:none;width:0;height:0}
 }
 /* bez bočného posuvníka v stĺpcoch (posúvať sa dá ďalej kolieskom/prstom) */
 .sidlisko-pily-app #sp-panel,

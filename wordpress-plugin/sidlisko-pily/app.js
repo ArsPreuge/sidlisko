@@ -1735,8 +1735,25 @@ function renderUmelciList(){
       <button class="btn ghost" id="sp-new-umelec-add">+ Pridať umelca</button>
     </div>` : ""}
   </div>`;
+  rozdelPevnuHlavicku(panel);
   wire();
   wireUmelciList();
+}
+// pevná hlavička stĺpca: obsah pod ňou sa posúva vo vlastnom priestore, takže hlavička môže byť
+// priehľadná ako zvyšok stĺpca (mapa presvitá) a text zoznamu pod ňou nepresvitá
+function rozdelPevnuHlavicku(R){
+  const h = R && R.querySelector(".pad > .pevna-hlavicka");
+  if(!h) return;
+  const pad = h.parentNode;
+  const posuv = document.createElement("div");
+  posuv.className = "posuvna-cast";
+  while(h.nextSibling) posuv.appendChild(h.nextSibling);
+  pad.appendChild(posuv);
+  // pri prekreslení toho istého stĺpca ostane posunutie; pri inom obsahu sa začne hore
+  const kluc = h.textContent.replace(/\s+/g, " ").trim();
+  if(R._posuvKluc === kluc) posuv.scrollTop = R._posuv || 0;
+  R._posuvKluc = kluc; R._posuv = posuv.scrollTop;
+  posuv.addEventListener("scroll", ()=>{ R._posuv = posuv.scrollTop; });
 }
 function wireUmelciList(){
   panel.querySelectorAll("[data-umelci-edit-toggle]").forEach(el=>{
@@ -2788,6 +2805,7 @@ function renderUmelecDetailPanel(u, root){
 
     ${editing ? `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-umelecdetail">Zmazať umelca</button></div>` : ""}
   </div>`;
+  rozdelPevnuHlavicku(R);
   wireUmelecDetailPanel(u, R);
 }
 function wireUmelecDetailPanel(u, R){
