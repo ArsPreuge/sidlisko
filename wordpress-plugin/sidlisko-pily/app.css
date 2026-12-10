@@ -359,7 +359,8 @@
   .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) main{grid-template-columns:1.5fr .75fr .75fr 1fr}
   .sidlisko-pily-app #sp-detail.stlpec-umelec,
   .sidlisko-pily-app #sp-mid.stlpec-umelec{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
-  .sidlisko-pily-app .stlpec-umelec .pevna-hlavicka{padding-top:65px}
+  .sidlisko-pily-app .stlpec-umelec .pevna-hlavicka{padding-top:20px}
+  .sidlisko-pily-app .stlpec-umelec .pevna-hlavicka h2.nadpis-ako-katalog{margin-top:28px}
   .sidlisko-pily-app #sp-panel{z-index:3}
   .sidlisko-pily-app .stlpec-umelec.vysun{animation:sp-vysun .38s cubic-bezier(.2,.7,.2,1) both}
   @keyframes sp-vysun{from{transform:translateX(100%)}to{transform:none}}
@@ -393,4 +394,8 @@
 /* stĺpec Motívy autora vrhá rovnaký jemný tieň na náhľad motívu */
 @media (min-width:901px){
   .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) #sp-detail{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
+}
+/* posúvaný zoznam sa pod ukotvenou hlavičkou čisto stráca (jemné zosvetlenie hornej hrany) */
+@media (min-width:901px){
+  .sidlisko-pily-app .posuvna-cast{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18px);mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
 }
