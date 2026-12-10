@@ -1235,6 +1235,19 @@ function motivyForBudova(b, alwaysIncludeId){
   }
   return list.length ? list : DATA.motivy;
 }
+// motívy umelcov priradených k domu (prázdne, keď dom umelca nemá alebo jeho umelci motívy ešte nemajú)
+function motivyDomu(b){
+  if(!b || !b.umelecIds || !b.umelecIds.length) return [];
+  return DATA.motivy.filter(m=>b.umelecIds.includes(m.umelecId));
+}
+// možnosti pre výber motívu: najprv motívy umelcov domu, ostatné v samostatnej skupine
+function motivOptionsHtml(b, selectedId, label){
+  label = label || motivLabel;
+  const opt = m => `<option value="${esc(m.id)}"${m.id===selectedId?" selected":""}>${esc(label(m))}</option>`;
+  if(!b || !b.umelecIds || !b.umelecIds.length) return DATA.motivy.map(opt).join("");
+  const vlastne = motivyDomu(b), ostatne = DATA.motivy.filter(m=>!vlastne.includes(m));
+  return vlastne.map(opt).join("") + (ostatne.length ? `<optgroup label="Motívy iných umelcov">${ostatne.map(opt).join("")}</optgroup>` : "");
+}
 function motivyByUmelec(umelecId){
   return DATA.motivy.filter(m=>m.umelecId===umelecId);
 }
@@ -2120,10 +2133,10 @@ function renderPriecelie(b, f, activeVid, root){
     <div class="row" style="align-items:center">
       <select class="in" id="sp-adding-motiv" style="flex:1;min-width:160px">
         <option value=""${!S.addingVyskyt.motivId?" selected":""}>— bez motívu (priradím neskôr) —</option>
-        ${(DATA.motivy.length ? motivyForBudova(b, S.addingVyskyt.motivId) : []).map(m=>`<option value="${esc(m.id)}"${S.addingVyskyt.motivId===m.id?" selected":""}>${esc(motivLabel(m))}</option>`).join("")}
+        ${motivOptionsHtml(b, S.addingVyskyt.motivId)}
       </select>
     </div>
-    <details class="nm"${DATA.motivy.length ? "" : " open"}><summary class="hint" style="cursor:pointer">+ nový motív</summary>
+    <details class="nm"${(b.umelecIds && b.umelecIds.length ? motivyDomu(b).length : DATA.motivy.length) ? "" : " open"}><summary class="hint" style="cursor:pointer">+ nový motív</summary>
       <div class="row">
         <input class="in" id="sp-am-nazov" style="flex:1;min-width:120px" placeholder="názov motívu">
       </div>
@@ -2183,7 +2196,8 @@ function wirePriecelie(b, f, root){
     if(S.addingVyskyt && S.addingVyskyt.prieceleId===f.id){
       S.addingVyskyt = null;
     } else {
-      const dostupneMotivy = motivyForBudova(b);
+      // predvolene prvý motív umelca domu; keď ho dom nemá, začína sa „bez motívu“ alebo novým motívom
+      const dostupneMotivy = (b.umelecIds && b.umelecIds.length) ? motivyDomu(b) : DATA.motivy;
       S.addingVyskyt = { prieceleId: f.id, motivId: dostupneMotivy.length ? dostupneMotivy[0].id : "" };
     }
     render();
@@ -2326,7 +2340,7 @@ function renderAssignMotivPanel(b, f, v){
     ${MOZE_UPRAVOVAT && DATA.motivy.length ? `<h3 class="sec">Priradiť existujúci motív</h3>
       <select class="in" id="sp-assign-motiv">
           <option value="" selected disabled>— vyber motív —</option>
-          ${motivyForBudova(b).map(m=>`<option value="${esc(m.id)}">${esc(motivLabel(m))}</option>`).join("")}
+          ${motivOptionsHtml(b, null)}
         </select>
         <p class="hint">Po priradení motívu sa otvorí jeho karta s fotkou a údajmi.</p>` : ""}
     ${novyMotivFormHtml(b)}
@@ -2363,7 +2377,7 @@ function renderDieloDetailPanel(b, f, v){
     ${motivyOpts.length
       ? `<select class="in" id="sp-dielo-motiv">
           ${!m ? `<option value="" selected disabled>— vyber motív —</option>` : ""}
-          ${motivyOpts.map(mo=>`<option value="${esc(mo.id)}"${mo.id===v.motivId?" selected":""}>${esc(mo.nazov||"bez názvu")}</option>`).join("")}
+          ${motivOptionsHtml(b, v.motivId, mo=> mo.nazov||"bez názvu")}
         </select>`
       : ""}
     ${novyMotivFormHtml(b)}
@@ -2414,7 +2428,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
     ${ctx ? `
     <h3 class="sec">Toto dielo na priečelí ${esc(facadeLabel(ctx.b, ctx.f))}</h3>
     <select class="in" id="sp-vyskyt-reassign-motiv">
-      ${motivyForBudova(ctx.b, m.id).map(mo=>`<option value="${esc(mo.id)}"${mo.id===m.id?" selected":""}>${esc(motivLabel(mo))}</option>`).join("")}
+      ${motivOptionsHtml(ctx.b, m.id)}
       <option value="__novy__">+ Pridať nový motív</option>
     </select>
     <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne dielo k inému motívu v katalógu.</p>
