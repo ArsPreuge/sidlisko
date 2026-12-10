@@ -2619,13 +2619,14 @@ function renderMotivDetailPanel(m, ctx, vDome){
     ${editing && !odUmelca
       ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
-      : `<h2 class="title${(odUmelca || ctx)?" nadpis-ako-katalog":""}" style="font-size:22px">${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}</h2>`}
+      : `<h2 class="title${(odUmelca || ctx)?" nadpis-ako-katalog":""}" style="font-size:22px">${odUmelca ? `Motív <span class="kod">${esc(motivKod(m))}</span>` : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
     ${m.fotoUrl
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu"></div>
          ${editing ? `<div class="row" style="margin-top:6px"><button class="btn ghost" id="sp-btn-upload-motivdetail-foto">Nahrať inú fotku</button></div>` : ""}`
       : editing
         ? `<button type="button" class="empty upload-plocha" id="sp-btn-upload-motivdetail-foto">+ Nahrať fotku motívu</button>`
         : `<div class="empty">Zatiaľ žiadna fotografia motívu.</div>`}
+    ${odUmelca ? `<p class="eyebrow" style="margin-top:8px">${esc(m.nazov || "bez názvu")}</p>` : ""}
     ${ctx ? `<p class="eyebrow" style="margin-top:8px">Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>` : ""}
     ${editing ? `<input type="file" id="sp-upload-motivdetail-foto" accept="image/*" hidden>` : ""}
     <div class="row edit-top">
@@ -2651,8 +2652,10 @@ function renderMotivDetailPanel(m, ctx, vDome){
     <div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>
     ` : ""}
 
-    ${ctx ? "" : vDome ? `<h3 class="sec">Diela s týmto motívom na dome ${esc(vDome.kod||vDome.id)} <span class="kod">${vyskyty.length}</span></h3>` : `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
-    <p class="hint" style="margin-top:0">${pDomov(st.budov)} · ${pPriecelia(st.priecelia)}</p>`}${ctx ? "" : `
+    ${odUmelca ? `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
+    ${vyskyty.length ? `<ul class="cisla-diel">${vyskyty.map(({b,f,v})=>`<li><button type="button" class="dielo-cislo" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">${esc(dieloKod(b,f,v))}</button></li>`).join("")}</ul>` : `<div class="empty">Tento motív zatiaľ nie je označený na žiadnom priečelí.</div>`}` : ""}
+    ${(ctx || odUmelca) ? "" : vDome ? `<h3 class="sec">Diela s týmto motívom na dome ${esc(vDome.kod||vDome.id)} <span class="kod">${vyskyty.length}</span></h3>` : `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
+    <p class="hint" style="margin-top:0">${pDomov(st.budov)} · ${pPriecelia(st.priecelia)}</p>`}${(ctx || odUmelca) ? "" : `
     ${vyskyty.length ? `<ul class="list">${vyskyty.map(({b,f,v})=>{
         return `<li><button class="fitem" data-b="${esc(b.id)}" data-f="${esc(f.id)}" data-v="${esc(v.id)}">
           <span class="fname">${esc(dieloKodPlny(b,f,v))}</span>
@@ -2704,7 +2707,7 @@ function wireMotivDetailPanel(m, ctx){
     else if(S.route.budova) closeDetail();
     else goList("motivy");
   };
-  detailPanel.querySelectorAll(".fitem").forEach(el=>{
+  detailPanel.querySelectorAll(".fitem, .dielo-cislo").forEach(el=>{
     el.onclick = ()=> go(el.dataset.b, el.dataset.f||null, el.dataset.v||null);
   });
 }

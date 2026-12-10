@@ -356,7 +356,7 @@
 /* detail umelca (Motívy …): užší stĺpec, vysúva sa spod katalógu, katalóg naň jemne vrhá tieň */
 @media (min-width:901px){
   .sidlisko-pily-app.has-detail:not(.has-mid):has(#sp-detail.stlpec-umelec) main{grid-template-columns:2.25fr .75fr 1fr}
-  .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) main{grid-template-columns:1.25fr 1fr .75fr 1fr}
+  .sidlisko-pily-app.has-mid.has-detail:has(#sp-mid.stlpec-umelec) main{grid-template-columns:1.5fr .75fr .75fr 1fr}
   .sidlisko-pily-app #sp-detail.stlpec-umelec,
   .sidlisko-pily-app #sp-mid.stlpec-umelec{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
   .sidlisko-pily-app .stlpec-umelec .pevna-hlavicka{padding-top:65px}
@@ -379,3 +379,8 @@
 .sidlisko-pily-app .inline-text:focus,.sidlisko-pily-app .inline-cislo:focus{box-shadow:0 1px 0 var(--survey)}
 .sidlisko-pily-app .inline-kos{line-height:0;margin:-4px 0 !important}
 .sidlisko-pily-app .inline-cislo{field-sizing:content;width:auto;min-width:1ch}
+/* čísla diel pod sebou (náhľad motívu od umelca) */
+.sidlisko-pily-app ul.cisla-diel{list-style:none;margin:0;padding:0}
+.sidlisko-pily-app ul.cisla-diel li{margin:0;padding:0;border:0}
+.sidlisko-pily-app .dielo-cislo{font-family:var(--mono);font-size:12px;color:var(--ink);background:none !important;border:0;padding:2px 0;cursor:pointer;box-shadow:none}
+.sidlisko-pily-app .dielo-cislo:hover{color:var(--survey)}
