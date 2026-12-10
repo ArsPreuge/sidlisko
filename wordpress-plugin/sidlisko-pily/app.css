@@ -364,3 +364,15 @@
   .sidlisko-pily-app .stlpec-umelec.vysun{animation:sp-vysun .38s cubic-bezier(.2,.7,.2,1) both}
   @keyframes sp-vysun{from{transform:translateX(100%)}to{transform:none}}
 }
+/* stĺpec „Motívy autora“: antracitovo čierny, farby prevrátené cez premenné */
+.sidlisko-pily-app .stlpec-umelec{
+  --ink:#ecebe7;--ink-2:#a4a8ae;--ink-3:#7d828a;--paper:#2a2d31;--line:#41454b;--white:#202327;--survey:#ff5b4f;
+  color:var(--ink);background:var(--paper) !important}
+@media (min-width:901px){
+  .sidlisko-pily-app #sp-detail.stlpec-umelec,
+  .sidlisko-pily-app #sp-mid.stlpec-umelec{background:rgba(42,45,49,.96) !important;box-shadow:inset -8px 0 10px -8px rgba(0,0,0,.45)}
+}
+.sidlisko-pily-app .stlpec-umelec .edit-toggle[aria-pressed="true"]{background:var(--ink);color:#2a2d31;border-color:var(--ink)}
+.sidlisko-pily-app .stlpec-umelec .btn{color:#2a2d31}
+.sidlisko-pily-app .stlpec-umelec .btn.ghost,.sidlisko-pily-app .stlpec-umelec .btn.warn{color:var(--ink)}
+.sidlisko-pily-app .stlpec-umelec .btn.warn{color:var(--survey)}
