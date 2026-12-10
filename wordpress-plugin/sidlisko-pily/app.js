@@ -1012,6 +1012,7 @@ function addDetailCloseButton(){
   if(!appRoot.classList.contains("has-detail")) return;
   if(appRoot.classList.contains("has-mid")) return; // karta diela sa zatvára opätovným klikom na dielo
   if(S.route.budova && S.route.motiv && !S.route.priecelie) return; // motív v dome: zatvára sa opätovným klikom
+  if(S.route.list==="umelci" && S.route.umelec) return; // umelec: zatvára sa opätovným klikom v zozname (hore je ceruzka)
   const btn = document.createElement("button");
   btn.className = "detail-close"; btn.type = "button";
   btn.title = "Zavrieť"; btn.setAttribute("aria-label", "Zavrieť");
@@ -1722,7 +1723,7 @@ function renderUmelciList(){
     <h2 class="title">Umelci <span class="kod">${DATA.umelci.length}</span></h2>
     ${editToggle}
     ${DATA.umelci.length ? `<ul class="list">${DATA.umelci.slice().sort((a,b)=> ((+a.cislo||9999) - (+b.cislo||9999)) || (a.meno||"").localeCompare(b.meno||"", "sk")).map(u=>`
-      <li><button class="fitem" data-u="${esc(u.id)}">
+      <li><button class="fitem${S.route.umelec===u.id?" is-active":""}" data-u="${esc(u.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${u.cislo||"?"}</span>${esc(u.meno || "bez mena")}</span>
         <span class="fdir">${pMotivov(motivyByUmelec(u.id).length)} · ${pDomov(budovyByUmelec(u.id).length)}</span>
       </button></li>`).join("")}</ul>` : `<div class="empty">Zatiaľ žiadni umelci. Pridaj prvého nižšie.</div>`}
@@ -2754,11 +2755,10 @@ function renderUmelecDetailPanel(u, root){
   const motivyU = motivyByUmelec(u.id);
   const budovyU = budovyByUmelec(u.id);
   const countsAll = motivCountsAll();
-  const editToggle = `<div class="row" style="justify-content:flex-end;margin-top:0">
+  const editToggle = `<div class="row edit-top">
     <a data-umelecdetail-edit tabindex="0" class="edit-toggle" role="button" title="${editing?"Hotovo":"Upraviť"}" aria-label="${editing?"Hotovo":"Upraviť"}" aria-pressed="${editing}">${editing?IKONA.hotovo:IKONA.upravit}</a>
   </div>`;
   R.innerHTML = `<div class="pad">
-    <p class="eyebrow">Umelec č. ${esc(u.cislo||"?")}</p>
     ${editToggle}
     ${editing ? `
     <label class="hint" style="display:flex;align-items:center;gap:8px">Číslo umelca <input class="in" id="sp-umelecdetail-cislo" type="number" min="1" value="${esc(u.cislo||"")}" style="width:80px"></label>
@@ -2766,11 +2766,11 @@ function renderUmelecDetailPanel(u, root){
     <h3 class="sec">Popis</h3>
     <textarea class="in" id="sp-umelecdetail-popis" placeholder="Životopis, pôsobenie, poznámky…">${esc(u.popis)}</textarea>
     ` : `
-    <h2 class="title" style="font-size:24px">${esc(u.meno || "bez mena")}</h2>
+    <h2 class="title" style="font-size:24px;padding-right:44px"><span class="kod" style="font-size:16px;margin-right:8px;vertical-align:3px">${esc(u.cislo||"?")}</span>${esc(u.meno || "bez mena")}</h2>
     ${u.popis ? `<p class="lead" style="font-size:14px">${esc(u.popis)}</p>` : ""}
     `}
 
-    <h3 class="sec">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
+    <h3 class="sec" style="margin-top:18px">Motívy tohto umelca <span class="kod">${motivyU.length}</span></h3>
     ${motivyU.length ? `<ul class="list">${motivyU.map(m=>`
       <li><button class="fitem${S.route.motiv===m.id?" is-active":""}" data-umotiv="${esc(m.id)}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(motivKod(m))}</span>${esc(m.nazov||"bez názvu")}</span>
