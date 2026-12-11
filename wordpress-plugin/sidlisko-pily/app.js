@@ -617,7 +617,8 @@ async function boot(){
       center: initialCenter,
       zoom: 15,
       // veľký monitor s vysokým rozlíšením: mapa sa kreslí v trochu nižšom rozlíšení, aby išla plynulo
-      pixelRatio: mapaPixelRatio()
+      pixelRatio: mapaPixelRatio(),
+      fadeDuration: 0 // popisy sa pri priblížení neprelínajú – menej práce pre grafiku
     });
   }catch(err){
     console.error("Vytvorenie mapy zlyhalo:", err);
@@ -868,7 +869,7 @@ function go(budovaId, prieceleId, vyskytId, opts){
   render();
   if(budovaId && zmenaBudovy && !opts.noFit && map){
     const b = DATA.budovy.find(x=>x.id===budovaId);
-    if(b) map.fitBounds(bboxLL(b.poly), {padding:odsad(150), maxZoom:18, duration:600});
+    if(b) map.fitBounds(bboxLL(b.poly), {padding:odsad(150), maxZoom:18, duration:450});
   }
   panel.scrollTop = 0;
 }
