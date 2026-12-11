@@ -305,7 +305,7 @@
   .sidlisko-pily-app #sp-panel,
   .sidlisko-pily-app #sp-mid,
   .sidlisko-pily-app #sp-detail{grid-row:1;position:relative;z-index:2;
-    background:rgba(244,243,240,.86);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+    background:rgba(244,243,240,.9)}
   .sidlisko-pily-app #sp-panel{grid-column:-2 / -1}
   .sidlisko-pily-app.has-detail #sp-detail,
   .sidlisko-pily-app.has-mid #sp-mid{grid-column:2 / 3}
@@ -431,3 +431,6 @@
 .sidlisko-pily-app .budova-tabs .tool{height:24px;line-height:1;padding:0 8px !important;display:inline-flex;align-items:center;font-size:11px}
 .sidlisko-pily-app .budova-tabs .spat-btn{padding:0 6px !important}
 .sidlisko-pily-app .budova-tabs ~ .plan{margin-top:13.55px}
+@media (prefers-reduced-motion:reduce){
+  .sidlisko-pily-app .stlpec-umelec.vysun{animation:none}
+}

@@ -527,6 +527,13 @@ const DEFAULT_CENTER = [18.6045, 48.7715];
 let map;
 // šírka panelov vpravo, ktoré prekrývajú mapu (px) – pri centrovaní sa s ňou počíta
 let PANELY_SIRKA = 0;
+function mapaPixelRatio(){
+  const dpr = window.devicePixelRatio || 1;
+  const el = document.getElementById("sp-map");
+  const w = (el && el.clientWidth) || window.innerWidth, h = (el && el.clientHeight) || window.innerHeight;
+  const maxPix = 6e6; // najviac ~6 miliónov bodov plátna mapy
+  return Math.max(1, Math.min(dpr, Math.sqrt(maxPix/(w*h))));
+}
 function sirkaPanelov(){
   const vp = document.getElementById("sp-viewport");
   if(!vp || window.innerWidth <= 900) return 0;
@@ -608,7 +615,9 @@ async function boot(){
       container: "sp-map",
       style: "mapbox://styles/tomin9/cmxgot6u1006p01qz0mvd56dq",
       center: initialCenter,
-      zoom: 15
+      zoom: 15,
+      // veľký monitor s vysokým rozlíšením: mapa sa kreslí v trochu nižšom rozlíšení, aby išla plynulo
+      pixelRatio: mapaPixelRatio()
     });
   }catch(err){
     console.error("Vytvorenie mapy zlyhalo:", err);
@@ -644,6 +653,7 @@ async function boot(){
   let odsadenieCaka = false;
   const naplanujOdsadenie = ()=>{ if(odsadenieCaka) return; odsadenieCaka = true; requestAnimationFrame(()=>{ odsadenieCaka = false; upravOdsadenie(); }); };
   window.addEventListener("resize", naplanujOdsadenie);
+  window.addEventListener("resize", ()=>{ if(map && map.setPixelRatio){ const r = mapaPixelRatio(); if(Math.abs(r - map.getPixelRatio()) > 0.05) map.setPixelRatio(r); } });
   if(window.MutationObserver && appRoot.nodeType===1) new MutationObserver(naplanujOdsadenie).observe(appRoot, {attributes:true, attributeFilter:["class"]});
   upravOdsadenie();
   map.on("style.load", ()=>{
