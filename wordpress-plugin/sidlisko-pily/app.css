@@ -401,7 +401,7 @@
 .sidlisko-pily-app .pad > .eyebrow.nazov-motivu + *{margin-top:17px !important}
 /* popisok a pole v jednom riadku (napr. Umelec v náhľade motívu) */
 .sidlisko-pily-app .riadok-pole{display:flex;align-items:center;gap:12px;margin:26px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.sidlisko-pily-app .riadok-pole-nazov{flex:none;font-family:var(--sans);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600}
+.sidlisko-pily-app .riadok-pole-nazov{flex:none;min-width:64px;font-family:var(--sans);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600}
 .sidlisko-pily-app .riadok-pole .in{flex:1;min-width:0;width:auto}
 /* priečelie (stredný stĺpec) rovnako úzke ako pri umelcoch, miesto sa berie z mapy; jemné tiene medzi stĺpcami */
 @media (min-width:901px){
@@ -423,3 +423,4 @@
 .sidlisko-pily-app .plan-ikona[aria-pressed="true"]{background:var(--ink) !important;color:#fff !important;border-color:var(--ink) !important}
 .sidlisko-pily-app .plan-ikona svg{width:18px;height:18px;background:none !important;border:0 !important}
 .sidlisko-pily-app .plan-ikona svg *{fill:none !important;stroke:currentColor !important;stroke-width:1.6}
+.sidlisko-pily-app .riadok-pole + .riadok-pole{margin-top:0}

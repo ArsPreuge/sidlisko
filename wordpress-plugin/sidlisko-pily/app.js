@@ -1316,6 +1316,11 @@ function motivOptionsHtml(b, selectedId, label){
   const vybraty = selectedId && !vlastne.some(m=>m.id===selectedId) ? DATA.motivy.find(m=>m.id===selectedId) : null;
   return vlastne.concat(vybraty ? [vybraty] : []).map(opt).join("");
 }
+function motivyUmelcaOptions(umelecId, selectedId){
+  const list = umelecId ? motivyByUmelec(umelecId) : DATA.motivy.filter(m=>!m.umelecId || !DATA.umelci.some(u=>u.id===m.umelecId));
+  const sel = list.some(m=>m.id===selectedId);
+  return `${sel ? "" : `<option value="" selected>— vyber motív —</option>`}${list.map(m=>`<option value="${esc(m.id)}"${m.id===selectedId?" selected":""}>${esc(motivKod(m))} ${esc(m.nazov||"bez názvu")}</option>`).join("")}<option value="__novy__">+ Pridať nový motív</option>`;
+}
 function motivyByUmelec(umelecId){
   return DATA.motivy.filter(m=>m.umelecId===umelecId).sort((a,b)=>(a.cislo||9999)-(b.cislo||9999));
 }
@@ -2636,21 +2641,26 @@ function renderMotivDetailPanel(m, ctx, vDome){
     </div>
     ${editing ? `
     ${ctx ? `
-    <h3 class="sec">Toto dielo na priečelí ${esc(facadeLabel(ctx.b, ctx.f))}</h3>
-    <select class="in" id="sp-vyskyt-reassign-motiv">
-      ${motivOptionsHtml(ctx.b, m.id)}
-      <option value="__novy__">+ Pridať nový motív</option>
-    </select>
-    <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne dielo k inému motívu v katalógu.</p>
+    <div class="riadok-pole">
+      <span class="riadok-pole-nazov">Umelec</span>
+      <select class="in" id="sp-dielo-umelec">
+        <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
+        ${DATA.umelci.map(uu=>`<option value="${esc(uu.id)}"${m.umelecId===uu.id?" selected":""}>${esc(uu.meno)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="riadok-pole">
+      <span class="riadok-pole-nazov">Motív</span>
+      <select class="in" id="sp-vyskyt-reassign-motiv">${motivyUmelcaOptions(m.umelecId, m.id)}</select>
+    </div>
     <div id="sp-novy-motiv-box" hidden>${novyMotivFormHtml(ctx.b)}</div>
-    ` : ""}
+    ` : `
     <div class="riadok-pole">
       <span class="riadok-pole-nazov">Umelec</span>
       <select class="in" id="sp-motivdetail-umelec">
         <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
         ${DATA.umelci.map(uu=>`<option value="${esc(uu.id)}"${m.umelecId===uu.id?" selected":""}>${esc(uu.meno)}</option>`).join("")}
       </select>
-    </div>
+    </div>`}
     <h3 class="sec">Popis</h3>
     <textarea class="in" id="sp-motivdetail-popis" placeholder="Technika, rozmer, farebnosť…">${esc(m.popis)}</textarea>
     ${(odUmelca || ctx) ? "" : `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>`}
@@ -2673,10 +2683,16 @@ function renderMotivDetailPanel(m, ctx, vDome){
 }
 function wireMotivDetailPanel(m, ctx){
   const reassignSel = detailPanel.querySelector("#sp-vyskyt-reassign-motiv");
+  const dieloUmelec = detailPanel.querySelector("#sp-dielo-umelec");
+  // výber umelca len zúži ponuku motívov; dielo sa preradí až výberom motívu
+  if(dieloUmelec && reassignSel) dieloUmelec.onchange = ()=>{
+    reassignSel.innerHTML = motivyUmelcaOptions(dieloUmelec.value, dieloUmelec.value===m.umelecId ? m.id : null);
+  };
   if(reassignSel) reassignSel.onchange = ()=>{
+    if(!reassignSel.value) return;
     if(reassignSel.value === "__novy__"){
       const box = detailPanel.querySelector("#sp-novy-motiv-box");
-      if(box){ box.hidden = false; const i = box.querySelector("#sp-nm-nazov"); if(i) i.focus(); }
+      if(box){ box.hidden = false; const nu = box.querySelector("#sp-nm-umelec"); if(nu && dieloUmelec) nu.value = dieloUmelec.value; const i = box.querySelector("#sp-nm-nazov"); if(i) i.focus(); }
       return;
     }
     ctx.v.motivId = reassignSel.value;
