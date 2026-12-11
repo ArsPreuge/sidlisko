@@ -403,3 +403,10 @@
 .sidlisko-pily-app .riadok-pole{display:flex;align-items:center;gap:12px;margin:26px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .sidlisko-pily-app .riadok-pole-nazov{flex:none;font-family:var(--sans);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:600}
 .sidlisko-pily-app .riadok-pole .in{flex:1;min-width:0;width:auto}
+/* priečelie (stredný stĺpec) rovnako úzke ako pri umelcoch, miesto sa berie z mapy; jemné tiene medzi stĺpcami */
+@media (min-width:901px){
+  .sidlisko-pily-app.has-mid:not(.has-detail) main{grid-template-columns:2.25fr .75fr 1fr}
+  .sidlisko-pily-app.has-mid.has-detail main{grid-template-columns:1.5fr .75fr .75fr 1fr}
+  .sidlisko-pily-app.has-mid #sp-mid{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
+  .sidlisko-pily-app.has-mid.has-detail #sp-detail{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
+}
