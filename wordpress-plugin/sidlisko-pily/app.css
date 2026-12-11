@@ -410,3 +410,6 @@
   .sidlisko-pily-app.has-mid #sp-mid{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
   .sidlisko-pily-app.has-mid.has-detail #sp-detail{box-shadow:inset -8px 0 10px -8px rgba(20,22,26,.11)}
 }
+/* riadok s košom (Editovať): klikateľný riadok + kôš na konci */
+.sidlisko-pily-app ul.list li.riadok-s-kosom{display:flex;align-items:center;gap:10px}
+.sidlisko-pily-app ul.list li.riadok-s-kosom > .fitem{flex:1;min-width:0}

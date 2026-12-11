@@ -2148,10 +2148,10 @@ function renderBudova(b){
     ${b.priecelia.length ? `<ul class="list">${b.priecelia.map((f,i)=>{
         const fs = facadeStats(f);
         const label = f.nazov || (SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer]+" priečelie" : "priečelie");
-        return `<li><button class="fitem${f.id===S.route.priecelie?" is-active":""}" data-b="${b.id}" data-f="${f.id}">
+        return `<li class="${editing?"riadok-s-kosom":""}"><button class="fitem${f.id===S.route.priecelie?" is-active":""}" data-b="${b.id}" data-f="${f.id}">
         <span class="fname"><span class="kod" style="margin-right:6px">P${f.cislo||"?"}</span>${esc(label)}${f.unresolved?' <span style="color:var(--survey)">· nepriradené k strane domu</span>':""}</span>
-        <span class="fdir">${pMotivov(fs.motivov)} · ${pDiel(fs.diel)}</span>
-      </button></li>`;
+        ${editing ? "" : `<span class="fdir">${pMotivov(fs.motivov)} · ${pDiel(fs.diel)}</span>`}
+      </button>${editing ? `<button type="button" class="inline-kos" data-f-zmaz="${esc(f.id)}" title="Zrušiť toto priečelie" aria-label="Zrušiť toto priečelie">${IKONA.zmazat}</button>` : ""}</li>`;
       }).join("")}</ul>`
       : `<div class="empty">Zatiaľ žiadne priečelie nie je určené. Klikni na stranu domu v mape alebo v pôdoryse vyššie.</div>`}`;
 
@@ -2274,10 +2274,10 @@ function renderPriecelie(b, f, activeVid, root){
   const menoAutora = v => { const id = autorDiela(v); if(id === null) return ""; const u = DATA.umelci.find(x=>x.id===id); return u ? u.meno : "neznámy autor"; };
   const summary = diela.length
     ? `<ul class="list">${diela.map(v=>`
-      <li><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
+      <li class="${UPRAVY()?"riadok-s-kosom":""}"><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(String(v.cislo || f.vyskyty.indexOf(v)+1))}</span>${esc(vyskytTitle(v))}${autori.size > 1 && menoAutora(v) ? `<span class="fautor">${esc(menoAutora(v))}</span>` : ""}</span>
-        <span class="fdir">${esc(dieloKodPlny(b,f,v))}${f.fotoUrl && !naFotke(v) ? " · mimo fotky" : ""}</span>
-      </button></li>`).join("")}</ul>`
+        ${UPRAVY() ? "" : `<span class="fdir">${esc(dieloKodPlny(b,f,v))}${f.fotoUrl && !naFotke(v) ? " · mimo fotky" : ""}</span>`}
+      </button>${UPRAVY() ? `<button type="button" class="inline-kos" data-v-zmaz="${esc(v.id)}" title="Zmazať toto dielo" aria-label="Zmazať toto dielo">${IKONA.zmazat}</button>` : ""}</li>`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;
 
   const smerNazov = SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer] + " priečelie" : "priečelie";
@@ -2296,7 +2296,6 @@ function renderPriecelie(b, f, activeVid, root){
       ${f.fotoUrl ? `<button class="btn ghost icon-btn" id="sp-btn-del-foto" title="Zmazať fotku priečelia" aria-label="Zmazať fotku priečelia">${IKONA.bezFotky}</button>` : ""}
       <button class="btn ghost icon-btn" id="sp-btn-adding" aria-pressed="${!!adding}" title="${adding?"Ukončiť pridávanie":(f.fotoUrl?"Označiť diela na fotke":"Pridať diela")}" aria-label="${adding?"Ukončiť pridávanie":(f.fotoUrl?"Označiť diela na fotke":"Pridať diela")}">${IKONA.oznacit}</button>
       <span style="flex:1"></span>
-      <button class="btn warn icon-btn" id="del-f" title="Zrušiť toto priečelie" aria-label="Zrušiť toto priečelie">${IKONA.zmazat}</button>
     </div>
     ${adding ? `
     <div class="row" style="align-items:center">
@@ -2650,7 +2649,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
     </div>
     <h3 class="sec">Popis</h3>
     <textarea class="in" id="sp-motivdetail-popis" placeholder="Technika, rozmer, farebnosť…">${esc(m.popis)}</textarea>
-    ${odUmelca ? "" : `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>`}
+    ${(odUmelca || ctx) ? "" : `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>`}
     ` : ""}
 
     ${odUmelca ? `<h3 class="sec">Diela s týmto motívom <span class="kod">${st.diel}</span></h3>
@@ -3178,6 +3177,27 @@ function wire(b, f, v, root){
     saveVyskyt(v, f.id); render();
   });
 
+  panel.querySelectorAll("[data-f-zmaz]").forEach(el=>{
+    el.onclick = ()=>{
+      const fz = b && b.priecelia.find(x=>x.id===el.dataset.fZmaz); if(!fz) return;
+      const n = fz.vyskyty.length;
+      if(!confirm("Zrušiť priečelie P" + (fz.cislo||"?") + "?" + (n ? "\n\nZmaže sa aj " + pDiel(n) + " označených na jeho fotke." : ""))) return;
+      b.priecelia = b.priecelia.filter(x=>x.id!==fz.id);
+      deletePrieceliaRemote(fz.id);
+      if(map && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
+      if(S.route.priecelie===fz.id) go(b.id, null, null, {noFit:true}); else render();
+    };
+  });
+  panel.querySelectorAll("[data-v-zmaz]").forEach(el=>{
+    el.onclick = ()=>{
+      const fv = f || (b && b.priecelia.find(x=> x.vyskyty.some(y=>y.id===el.dataset.vZmaz)));
+      const vz = fv && fv.vyskyty.find(x=>x.id===el.dataset.vZmaz); if(!vz) return;
+      if(!confirm("Zmazať dielo " + dieloKod(b, fv, vz) + " z tohto priečelia?\n\nMotív v katalógu zostane.")) return;
+      fv.vyskyty = fv.vyskyty.filter(x=>x.id!==vz.id);
+      deleteVyskytRemote(vz.id);
+      if(S.route.vyskyt===vz.id) go(b.id, fv.id, null, {noFit:true}); else render();
+    };
+  });
   const df = panel.querySelector("#del-f");
   if(df) df.onclick = ()=>{
     b.priecelia = b.priecelia.filter(x=>x.id!==f.id);
