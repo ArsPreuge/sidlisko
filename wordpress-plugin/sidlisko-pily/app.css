@@ -426,3 +426,8 @@
 .sidlisko-pily-app .riadok-pole + .riadok-pole{margin-top:0}
 .sidlisko-pily-app .lightbox .posuvne .vmark{cursor:grab;touch-action:none}
 .sidlisko-pily-app .lightbox .posuvne .vmark:active{cursor:grabbing}
+/* záložky domu: nižšie, na stred riadku s nadpismi v ďalších stĺpcoch */
+.sidlisko-pily-app .budova-tabs{margin:-3.5px 0 0;gap:6px}
+.sidlisko-pily-app .budova-tabs .tool{height:24px;line-height:1;padding:0 8px !important;display:inline-flex;align-items:center;font-size:11px}
+.sidlisko-pily-app .budova-tabs .spat-btn{padding:0 6px !important}
+.sidlisko-pily-app .budova-tabs ~ .plan{margin-top:13.55px}
