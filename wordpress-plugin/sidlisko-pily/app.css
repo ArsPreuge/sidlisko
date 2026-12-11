@@ -413,3 +413,13 @@
 /* riadok s košom (Editovať): klikateľný riadok + kôš na konci */
 .sidlisko-pily-app ul.list li.riadok-s-kosom{display:flex;align-items:center;gap:10px}
 .sidlisko-pily-app ul.list li.riadok-s-kosom > .fitem{flex:1;min-width:0}
+
+/* nástroje pôdorysu ako ikonky v rohu náhľadu */
+.sidlisko-pily-app .plan-obal{position:relative;flex:0 0 auto;line-height:0}
+.sidlisko-pily-app .plan-ikony{position:absolute;top:6px;left:6px;display:flex;gap:4px;z-index:2}
+.sidlisko-pily-app .plan-ikona{width:30px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.6) !important;border:1px solid var(--line) !important;color:var(--ink) !important;cursor:pointer;border-radius:0}
+.sidlisko-pily-app .plan-ikona:hover{color:var(--survey) !important;border-color:var(--survey) !important;background:rgba(255,255,255,.85) !important}
+.sidlisko-pily-app .plan-ikona[aria-pressed="true"]{background:var(--ink) !important;color:#fff !important;border-color:var(--ink) !important}
+.sidlisko-pily-app .plan-ikona svg{width:18px;height:18px;background:none !important;border:0 !important}
+.sidlisko-pily-app .plan-ikona svg *{fill:none !important;stroke:currentColor !important;stroke-width:1.6}

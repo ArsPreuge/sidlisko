@@ -2041,7 +2041,7 @@ function selectRow(label, val, path, options){
     ${options.map(o=>`<option value="${esc(o)}"${val===o?" selected":""}>${esc(o)}</option>`).join("")}
   </select></td></tr>`;
 }
-function miniPlan(b, activeId, legendHtml, nastroj){
+function miniPlan(b, activeId, legendHtml, nastroj, ikonyHtml){
   const local = toLocalPoly(b.poly);
   const xs=local.map(p=>p[0]), ys=local.map(p=>p[1]);
   const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
@@ -2063,13 +2063,13 @@ function miniPlan(b, activeId, legendHtml, nastroj){
     return `<circle class="pvert" data-vert="${i}" cx="${q[0]}" cy="${q[1]}" r="6"><title>Spojiť strany v tomto bode</title></circle>`;
   }).join("") : "";
   return `<div class="plan${nastroj?" plan-"+nastroj:""}">
-    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pôdorys s priečeliami">
+    <div class="plan-obal"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pôdorys s priečeliami">
       <polygon class="fill" points="${pts}"></polygon>${edges}${vrcholy}
       <g transform="translate(${W-20},20)" font-family="IBM Plex Mono" font-size="10" fill="#5a6068">
         <line x1="0" y1="12" x2="0" y2="-4" stroke="#5a6068" stroke-width="1"></line>
         <text x="0" y="-7" text-anchor="middle">S</text>
       </g>
-    </svg>
+    </svg>${ikonyHtml ? `<div class="plan-ikony">${ikonyHtml}</div>` : ""}</div>
     <div class="legend">${legendHtml||""}</div>
   </div>`;
 }
@@ -2136,15 +2136,12 @@ function renderBudova(b){
   // nástroje pôdorysu: cez prepínač Editovať na mape alebo cez ceruzku v záložke Priečelia
   const upravaPodorysu = (S.editMode || editing) && MOZE_UPRAVOVAT;
   const nastroj = upravaPodorysu ? (S.planNastroj || null) : null;
-  const nastrojeHtml = upravaPodorysu ? `<div class="row" style="margin-top:14px;margin-bottom:6px">
-      <button class="tool" data-plan-nastroj="rozdelit" aria-pressed="${nastroj==="rozdelit"}" title="Rozdeliť stranu domu na dve časti">✂ Rozdeliť stranu</button>
-      <button class="tool" data-plan-nastroj="spojit" aria-pressed="${nastroj==="spojit"}" title="Spojiť dve susedné strany do jednej">Spojiť strany</button>
-    </div>
-    ${nastroj==="rozdelit" ? `<p class="hint" style="margin-top:0">Klikni na stranu domu v pôdoryse presne tam, kde ju chceš rozrezať.</p>` : ""}
+  const planIkony = upravaPodorysu ? `<button type="button" class="plan-ikona" data-plan-nastroj="rozdelit" aria-pressed="${nastroj==="rozdelit"}" title="Rozdeliť stranu domu na dve časti" aria-label="Rozdeliť stranu"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="15" r="2.6"/><circle cx="15" cy="15" r="2.6"/><path d="M6.8 13.2L15 3M13.2 13.2L5 3"/></svg></button><button type="button" class="plan-ikona" data-plan-nastroj="spojit" aria-pressed="${nastroj==="spojit"}" title="Spojiť dve susedné strany do jednej" aria-label="Spojiť strany"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15L10 7L18 15"/><circle cx="10" cy="7" r="2.4"/></svg></button>` : "";
+  const nastrojeHtml = upravaPodorysu ? `${nastroj==="rozdelit" ? `<p class="hint" style="margin-top:0">Klikni na stranu domu v pôdoryse presne tam, kde ju chceš rozrezať.</p>` : ""}
     ${nastroj==="spojit" ? `<p class="hint" style="margin-top:0">Klikni na bod (krúžok) medzi dvoma stranami, ktoré chceš spojiť do jednej.</p>` : ""}` : "";
   const prieceliaTab = `
+    ${miniPlan(b, S.route.priecelie || null, nastroj ? "" : `${pMotivov(bs.motivov)}<br>${pDiel(bs.diel)}`, nastroj, planIkony)}
     ${nastrojeHtml}
-    ${miniPlan(b, S.route.priecelie || null, nastroj ? "" : `${pMotivov(bs.motivov)}<br>${pDiel(bs.diel)}`, nastroj)}
     ${b.priecelia.length ? `<ul class="list">${b.priecelia.map((f,i)=>{
         const fs = facadeStats(f);
         const label = f.nazov || (SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer]+" priečelie" : "priečelie");
