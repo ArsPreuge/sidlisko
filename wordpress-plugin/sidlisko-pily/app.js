@@ -531,7 +531,7 @@ function mapaPixelRatio(){
   const dpr = window.devicePixelRatio || 1;
   const el = document.getElementById("sp-map");
   const w = (el && el.clientWidth) || window.innerWidth, h = (el && el.clientHeight) || window.innerHeight;
-  const maxPix = 6e6; // najviac ~6 miliónov bodov plátna mapy
+  const maxPix = 5e6; // najviac ~5 miliónov bodov plátna mapy
   return Math.max(1, Math.min(dpr, Math.sqrt(maxPix/(w*h))));
 }
 function sirkaPanelov(){
@@ -647,7 +647,9 @@ async function boot(){
         const dx = p.x - ciel[0], dy = p.y - ciel[1];
         if(Math.abs(dx) > 3 || Math.abs(dy) > 3) map.panBy([dx, dy], {duration:500});
       };
-      if(map.isMoving && map.isMoving()) map.once("moveend", posun); else posun();
+      // počkať, kým dobehne vysúvanie stĺpca – dve animácie naraz staršie počítače trhajú
+      const spusti = ()=>{ if(map.isMoving && map.isMoving()) map.once("moveend", posun); else posun(); };
+      if(appRoot.querySelector && appRoot.querySelector(".stlpec-umelec.vysun")) setTimeout(spusti, 400); else spusti();
     }
   };
   let odsadenieCaka = false;
@@ -703,7 +705,15 @@ async function boot(){
     const feats = map.queryRenderedFeatures(bbox, {layers:["facades-hit"]});
     return feats.length ? feats[0] : null;
   }
+  // zisťovanie, nad čím je myš: najviac raz za snímku a nie počas ťahania mapy
+  let mysCaka = null;
   map.on("mousemove", e=>{
+    if(map.isMoving() || (e.originalEvent && e.originalEvent.buttons)) return;
+    const prvy = !mysCaka;
+    mysCaka = e;
+    if(prvy) requestAnimationFrame(()=>{ const ev = mysCaka; mysCaka = null; if(ev) mysPohyb(ev); });
+  });
+  const mysPohyb = e=>{
     const b = DATA.budovy.find(x=>x.id===S.route.budova);
     const facadeFeat = b ? facadeHitAt(e.point) : null;
     if(facadeFeat){
@@ -721,7 +731,7 @@ async function boot(){
     }
     const bldHits = map.queryRenderedFeatures(e.point, {layers:["buildings-fill"]});
     map.getCanvas().style.cursor = bldHits.length ? "pointer" : "";
-  });
+  };
   map.on("click", e=>{
     const b = DATA.budovy.find(x=>x.id===S.route.budova);
     if(b){
