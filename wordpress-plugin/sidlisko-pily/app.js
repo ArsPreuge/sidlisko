@@ -2641,11 +2641,13 @@ function renderMotivDetailPanel(m, ctx, vDome){
     <p class="hint" style="margin-top:6px">Zmenou výberu preradíš toto konkrétne dielo k inému motívu v katalógu.</p>
     <div id="sp-novy-motiv-box" hidden>${novyMotivFormHtml(ctx.b)}</div>
     ` : ""}
-    <h3 class="sec">Umelec</h3>
-    <select class="in" id="sp-motivdetail-umelec">
-      <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
-      ${DATA.umelci.map(uu=>`<option value="${esc(uu.id)}"${m.umelecId===uu.id?" selected":""}>${esc(uu.meno)}</option>`).join("")}
-    </select>
+    <div class="riadok-pole">
+      <span class="riadok-pole-nazov">Umelec</span>
+      <select class="in" id="sp-motivdetail-umelec">
+        <option value=""${!m.umelecId?" selected":""}>— bez umelca —</option>
+        ${DATA.umelci.map(uu=>`<option value="${esc(uu.id)}"${m.umelecId===uu.id?" selected":""}>${esc(uu.meno)}</option>`).join("")}
+      </select>
+    </div>
     <h3 class="sec">Popis</h3>
     <textarea class="in" id="sp-motivdetail-popis" placeholder="Technika, rozmer, farebnosť…">${esc(m.popis)}</textarea>
     ${odUmelca ? "" : `<div class="row" style="margin-top:26px"><button class="btn warn" id="del-motivdetail">Zmazať motív</button></div>`}
