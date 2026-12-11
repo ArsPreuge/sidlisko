@@ -987,10 +987,47 @@ function otvorNahlad(wrap){
   delete kopia.dataset.zoom;
   kopia.classList.remove("adding");
   kopia.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id"));
+  // pri Editovať sa bodky vo veľkom náhľade dajú posúvať ťahaním
+  const posuvanie = UPRAVY() && wrap.id === "sp-photo";
+  if(posuvanie) kopia.classList.add("posuvne");
   // klik na bodku vo veľkom náhľade otvorí dielo (ako na malej fotke)
   kopia.querySelectorAll(".vmark").forEach(d=>{
+    if(posuvanie) d.addEventListener("pointerdown", e=>{
+      if(e.button !== 0) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY;
+      let tahal = false, nx = null, ny = null;
+      d.setPointerCapture(e.pointerId);
+      const pohyb = ev=>{
+        if(!tahal && Math.hypot(ev.clientX-sx, ev.clientY-sy) < 4) return;
+        tahal = true;
+        const r = kopia.getBoundingClientRect();
+        nx = Math.min(1, Math.max(0, (ev.clientX - r.left)/r.width));
+        ny = Math.min(1, Math.max(0, (ev.clientY - r.top)/r.height));
+        d.style.left = (nx*100).toFixed(3)+"%"; d.style.top = (ny*100).toFixed(3)+"%";
+      };
+      const koniec = ()=>{
+        d.removeEventListener("pointermove", pohyb);
+        d.removeEventListener("pointerup", koniec);
+        d.removeEventListener("pointercancel", koniec);
+        if(!tahal) return;
+        d.dataset.tahal = "1";
+        let najdene = null;
+        DATA.budovy.forEach(b=> b.priecelia.forEach(f=> f.vyskyty.forEach(v=>{ if(v.id===d.dataset.v) najdene = {f, v}; })));
+        if(najdene && nx !== null){
+          najdene.v.x = nx; najdene.v.y = ny;
+          saveVyskyt(najdene.v, najdene.f.id);
+          const orig = wrap.querySelector(`.vmark[data-v="${d.dataset.v}"]`);
+          if(orig){ orig.style.left = d.style.left; orig.style.top = d.style.top; }
+        }
+      };
+      d.addEventListener("pointermove", pohyb);
+      d.addEventListener("pointerup", koniec);
+      d.addEventListener("pointercancel", koniec);
+    });
     d.addEventListener("click", e=>{
       e.stopPropagation();
+      if(d.dataset.tahal){ delete d.dataset.tahal; return; }
       const orig = wrap.querySelector(`.vmark[data-v="${d.dataset.v}"]`);
       zavriNahlad();
       if(orig) orig.click();
@@ -2302,7 +2339,6 @@ function renderPriecelie(b, f, activeVid, root){
     <input type="file" id="sp-upload-foto" accept="image/*" hidden>
     <div class="row icon-row">
       <button class="btn ghost icon-btn" id="sp-btn-upload-foto" title="${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}" aria-label="${f.fotoUrl?"Nahrať inú fotku":"Nahrať fotku priečelia"}">${IKONA.foto}</button>
-      ${f.fotoUrl ? `<button class="btn ghost icon-btn" id="sp-btn-del-foto" title="Zmazať fotku priečelia" aria-label="Zmazať fotku priečelia">${IKONA.bezFotky}</button>` : ""}
       <button class="btn ghost icon-btn" id="sp-btn-adding" aria-pressed="${!!adding}" title="${adding?"Ukončiť pridávanie":(f.fotoUrl?"Označiť diela na fotke":"Pridať diela")}" aria-label="${adding?"Ukončiť pridávanie":(f.fotoUrl?"Označiť diela na fotke":"Pridať diela")}">${IKONA.oznacit}</button>
       <span style="flex:1"></span>
     </div>

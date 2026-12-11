@@ -424,3 +424,5 @@
 .sidlisko-pily-app .plan-ikona svg{width:18px;height:18px;background:none !important;border:0 !important}
 .sidlisko-pily-app .plan-ikona svg *{fill:none !important;stroke:currentColor !important;stroke-width:1.6}
 .sidlisko-pily-app .riadok-pole + .riadok-pole{margin-top:0}
+.sidlisko-pily-app .lightbox .posuvne .vmark{cursor:grab;touch-action:none}
+.sidlisko-pily-app .lightbox .posuvne .vmark:active{cursor:grabbing}
