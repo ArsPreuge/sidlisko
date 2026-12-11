@@ -2328,7 +2328,7 @@ function renderPriecelie(b, f, activeVid, root){
 
   const smerNazov = SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer] + " priečelie" : "priečelie";
   panel.innerHTML = `<div class="pad">
-    ${vStlpci ? `<p class="eyebrow">Dom ${esc(b.kod||b.id)} · Priečelie ${esc(facadeLabel(b,f))}</p>
+    ${vStlpci ? `<p class="eyebrow nazov-motivu">Dom ${esc(b.kod||b.id)} · Priečelie ${esc(facadeLabel(b,f))}</p>
       ` : budovaTabsHtml(b, "priecelia")}
     ${f.unresolved ? `<div class="empty" style="border-color:var(--survey);color:var(--survey)">Toto priečelie sa nepodarilo umiestniť na správnu stranu domu (napr. po zmene tvaru budovy). Údaje a diela zostali zachované — oprav ho cez ceruzku pri priečelí.</div>` : ""}
     ${photoBlock(f, activeVid||null, !!adding)}
@@ -2664,7 +2664,7 @@ function renderMotivDetailPanel(m, ctx, vDome){
     ${editing && !odUmelca && !ctx
       ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
-      : odUmelca ? "" : ctx ? `<p class="eyebrow">${esc(m.nazov || "bez názvu")}</p>` : `<h2 class="title${ctx?" nadpis-ako-katalog":""}" style="font-size:22px">${false ? "" : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
+      : odUmelca ? "" : ctx ? `<p class="eyebrow nazov-motivu">${esc(m.nazov || "bez názvu")}</p>` : `<h2 class="title${ctx?" nadpis-ako-katalog":""}" style="font-size:22px">${false ? "" : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
     ${m.fotoUrl
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu">${editing ? `<button type="button" class="foto-nahrat" id="sp-btn-upload-motivdetail-foto" title="Nahrať inú fotku" aria-label="Nahrať inú fotku">${IKONA.foto}</button>` : ""}</div>`
       : editing
