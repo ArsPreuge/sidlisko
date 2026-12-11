@@ -2274,10 +2274,17 @@ function renderPriecelie(b, f, activeVid, root){
   const menoAutora = v => { const id = autorDiela(v); if(id === null) return ""; const u = DATA.umelci.find(x=>x.id===id); return u ? u.meno : "neznámy autor"; };
   const summary = diela.length
     ? `<ul class="list">${diela.map(v=>`
-      <li class="${UPRAVY()?"riadok-s-kosom":""}"><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
+      ${UPRAVY() ? `<li><div class="fitem-edit${v.id===activeVid?" is-active":""}" data-v-otvor="${esc(v.id)}" style="cursor:pointer" title="Otvoriť dielo">
+        <span class="fname" style="display:flex;align-items:baseline;flex:1;min-width:0">
+          <input class="inline-cislo" type="number" min="1" data-v-cislo="${esc(v.id)}" value="${esc(cisloBodky(f, v))}" title="Číslo bodky na fotke priečelia" aria-label="Číslo diela">
+          <input class="inline-text" data-v-nazov="${esc(v.id)}" value="${esc(vyskytTitle(v))}" placeholder="názov" aria-label="Názov" title="${v.motivId ? "Názov motívu – zmení sa všade, kde je tento motív" : "Názov diela"}">
+        </span>
+        <button type="button" class="inline-kos" data-v-zmaz="${esc(v.id)}" title="Zmazať toto dielo" aria-label="Zmazať toto dielo">${IKONA.zmazat}</button>
+      </div></li>` : `
+      <li><button class="fitem${v.id===activeVid?" is-active":""}" data-b="${b.id}" data-f="${f.id}" data-v="${v.id}">
         <span class="fname"><span class="kod" style="margin-right:6px">${esc(String(v.cislo || f.vyskyty.indexOf(v)+1))}</span>${esc(vyskytTitle(v))}${autori.size > 1 && menoAutora(v) ? `<span class="fautor">${esc(menoAutora(v))}</span>` : ""}</span>
-        ${UPRAVY() ? "" : `<span class="fdir">${esc(dieloKodPlny(b,f,v))}${f.fotoUrl && !naFotke(v) ? " · mimo fotky" : ""}</span>`}
-      </button>${UPRAVY() ? `<button type="button" class="inline-kos" data-v-zmaz="${esc(v.id)}" title="Zmazať toto dielo" aria-label="Zmazať toto dielo">${IKONA.zmazat}</button>` : ""}</li>`).join("")}</ul>`
+        <span class="fdir">${esc(dieloKodPlny(b,f,v))}${f.fotoUrl && !naFotke(v) ? " · mimo fotky" : ""}</span>
+      </button></li>`}`).join("")}</ul>`
     : `<div class="empty">Na tomto priečelí zatiaľ nie je označené žiadne dielo.</div>`;
 
   const smerNazov = SMER_NAZOV[f.smer] ? SMER_NAZOV[f.smer] + " priečelie" : "priečelie";
@@ -2616,10 +2623,10 @@ function renderMotivDetailPanel(m, ctx, vDome){
   detailPanel.innerHTML = `<div class="pad">
     ${odUmelca ? `<p class="eyebrow nazov-motivu">${esc(m.nazov || "bez názvu")}</p>` : ""}
     ${(odUmelca || ctx) ? "" : `<p class="eyebrow">${ctx ? `Dielo ${esc(dieloKod(ctx.b, ctx.f, ctx.v))} · ` : ""}Motív ${esc(motivKod(m))} · ${u?esc(u.meno):"neznámy autor"}</p>`}
-    ${editing && !odUmelca
+    ${editing && !odUmelca && !ctx
       ? `<h2 class="title title-row" style="font-size:22px">${ctx ? `<input class="kod-edit cislo-edit" id="sp-cislo-diela" type="number" min="1" step="1" value="${esc(cisloBodky(ctx.f, ctx.v))}" title="Číslo bodky na fotke priečelia">` : `<span class="kod" style="font-size:16px;align-self:center">${esc(umelecCislo(m.umelecId))}.</span><input class="kod-edit cislo-edit" id="sp-motivdetail-cislo" type="number" min="1" step="1" value="${esc(m.cislo||"")}" title="Poradie motívu u umelca – ostatné motívy sa prečíslujú">`}<input class="title-edit" id="sp-motivdetail-nazov" value="${esc(m.nazov)}" placeholder="Názov motívu"></h2>
          ${ctx ? `<p class="hint" id="sp-cislo-diela-msg" style="margin:0"></p>` : ""}`
-      : odUmelca ? "" : ctx ? `<p class="eyebrow"><span class="kod" style="margin-right:6px;font-size:inherit">${esc(cisloBodky(ctx.f, ctx.v))}</span>${esc(m.nazov || "bez názvu")}</p>` : `<h2 class="title${ctx?" nadpis-ako-katalog":""}" style="font-size:22px">${false ? "" : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
+      : odUmelca ? "" : ctx ? `<p class="eyebrow">${esc(m.nazov || "bez názvu")}</p>` : `<h2 class="title${ctx?" nadpis-ako-katalog":""}" style="font-size:22px">${false ? "" : `${ctx ? `<span class="kod" style="margin-right:8px">${esc(cisloBodky(ctx.f, ctx.v))}</span>` : ""}${esc(m.nazov || "bez názvu")}`}</h2>`}
     ${m.fotoUrl
       ? `<div class="photo-wrap" style="margin-top:8px"><img src="${esc(m.fotoUrl)}" alt="Fotografia motívu">${editing ? `<button type="button" class="foto-nahrat" id="sp-btn-upload-motivdetail-foto" title="Nahrať inú fotku" aria-label="Nahrať inú fotku">${IKONA.foto}</button>` : ""}</div>`
       : editing
@@ -3186,6 +3193,29 @@ function wire(b, f, v, root){
       deletePrieceliaRemote(fz.id);
       if(map && map.getSource("facades")) map.getSource("facades").setData(facadesFC());
       if(S.route.priecelie===fz.id) go(b.id, null, null, {noFit:true}); else render();
+    };
+  });
+  panel.querySelectorAll("[data-v-otvor]").forEach(el=>{
+    el.onclick = e=>{ if(e.target.closest("input,button")) return; const vid = el.dataset.vOtvor;
+      if(S.route.vyskyt===vid) go(b.id, f.id, null, {noFit:true}); else go(b.id, f.id, vid); };
+  });
+  panel.querySelectorAll("[data-v-cislo]").forEach(el=>{
+    el.onchange = ()=>{
+      const vz = f && f.vyskyty.find(x=>x.id===el.dataset.vCislo); if(!vz) return;
+      const n = parseInt(el.value, 10);
+      if(!(n > 0)){ el.value = cisloBodky(f, vz); return; }
+      const ine = f.vyskyty.find(x=> x!==vz && String(x.cislo || f.vyskyty.indexOf(x)+1)===String(n));
+      if(ine){ alert("Číslo "+n+" už má iné dielo na tomto priečelí."); el.value = cisloBodky(f, vz); return; }
+      vz.cislo = n; saveVyskyt(vz, f.id); render();
+    };
+  });
+  panel.querySelectorAll("[data-v-nazov]").forEach(el=>{
+    el.oninput = ()=>{
+      const vz = f && f.vyskyty.find(x=>x.id===el.dataset.vNazov); if(!vz) return;
+      const m = DATA.motivy.find(x=>x.id===vz.motivId);
+      if(m){ m.nazov = el.value; saveMotivDebounced(m.id, m); }
+      else { vz.nazov = el.value; saveVyskytDebounced(vz.id, vz, f.id); }
+      const h = detailPanel.querySelector(".pad > p.eyebrow"); if(S.route.vyskyt===vz.id && h) h.textContent = el.value || "bez názvu";
     };
   });
   panel.querySelectorAll("[data-v-zmaz]").forEach(el=>{
